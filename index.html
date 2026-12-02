@@ -905,7 +905,6 @@
     <div class="dr-sec" id="dr-voice-sec" style="display:none">
       <h4>Голос</h4>
       <button class="dr-item" id="dr-voice"><span><svg class="mic-icon" aria-hidden="true" focusable="false"><use href="#icon-microphone"/></svg></span>Сказать команду</button>
-      <div class="dr-ver">«потратил 500 на такси», «оплатил кредит 4», «получил зарплату», «добавь коммуналку 5000 в ноябре»</div>
     </div>
     <div class="dr-sec">
       <h4>Расчёты</h4>
@@ -926,8 +925,8 @@
     </div>
     <div class="dr-sec" id="dr-app" style="display:none">
       <h4>Приложение</h4>
-      <button class="dr-item" data-click="app-check"><span>⟳</span>Проверить обновления</button>
-      <div class="dr-ver" id="dr-ver"></div>
+      <button type="button" class="dr-item" id="dr-update"><span aria-hidden="true">⟳</span>Обновить приложение</button>
+      <div class="dr-ver" id="dr-ver" role="status"></div>
     </div>
   </div>
 </aside>
@@ -2857,6 +2856,7 @@ if(window.Android && window.Android.checkUpdate){
   chk.style.display = '';
   document.getElementById('dr-app').style.display = '';
   chk.addEventListener('click', ()=>checkAppUpdate(true));
+  document.getElementById('dr-update').onclick=()=>{closeDrawer();chk.click();};
   document.getElementById('app-update-btn').addEventListener('click', ()=>{
     appUpdBar('Скачиваю обновление… 0%', 'Обновить', true, false);
     window.Android.installUpdate();
@@ -2875,27 +2875,62 @@ if(window.Android && window.Android.checkUpdate){
 }
 
 /* ---------- PWA: офлайн-кэш и обновления ---------- */
-if('serviceWorker' in navigator && !window.Android){
-  window.addEventListener('load', async ()=>{
+if('serviceWorker' in navigator && !window.Android && /^https?:$/.test(location.protocol)){
+  const sw=navigator.serviceWorker, button=document.getElementById('dr-update'), status=document.getElementById('dr-ver');
+  document.getElementById('dr-app').style.display='';
+  let registration, controlled=!!sw.controller, reloading=false;
+  async function register(){
+    if(!registration){
+      registration=sw.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+        function offer(worker){
+          const bar=document.getElementById('update-bar');
+          bar.style.display='';
+          document.getElementById('update-btn').onclick=()=>worker.postMessage('skipWaiting');
+        }
+        function observe(worker){
+          if(!worker)return;
+          worker.addEventListener('statechange',()=>{
+            if(worker.state==='installed' && sw.controller && !button.disabled)offer(worker);
+          });
+        }
+        observe(reg.installing);
+        reg.addEventListener('updatefound',()=>observe(reg.installing));
+        if(reg.waiting && !button.disabled)offer(reg.waiting);
+        return reg;
+      }).catch(err=>{registration=null;throw err;});
+    }
+    return registration;
+  }
+  sw.addEventListener('controllerchange',async ()=>{
+    if(controlled && !reloading){
+      reloading=true;
+      if(lastSnapshot!==null && snap()!==lastSnapshot){clearTimeout(saveTimer);await saveNow();}
+      location.reload();
+    }
+    controlled=!!sw.controller;
+  });
+  button.onclick=async ()=>{
+    button.disabled=true;
+    status.textContent='Проверяю обновления…';
     try{
-      const reg = await navigator.serviceWorker.register('sw.js');
-      const showUpdate = (worker)=>{
-        const bar = document.getElementById('update-bar');
-        bar.style.display = '';
-        document.getElementById('update-btn').onclick = ()=>{ worker.postMessage('skipWaiting'); };
-      };
-      if(reg.waiting) showUpdate(reg.waiting);
-      reg.addEventListener('updatefound', ()=>{
-        const nw = reg.installing;
-        nw && nw.addEventListener('statechange', ()=>{
-          if(nw.state==='installed' && navigator.serviceWorker.controller) showUpdate(nw);
-        });
+      const reg=await register();
+      if(!reg.waiting && !reg.installing)await reg.update();
+      const worker=reg.waiting || reg.installing;
+      if(!worker){status.textContent='Установлена последняя версия';return;}
+      status.textContent='Загружаю обновление…';
+      if(worker.state==='installing')await new Promise(resolve=>{
+        const changed=()=>{if(worker.state!=='installing'){worker.removeEventListener('statechange',changed);resolve();}};
+        worker.addEventListener('statechange',changed);changed();
       });
-      let reloading=false;
-      navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(!reloading){ reloading=true; location.reload(); } });
-      /* проверяем обновления при каждом возврате в приложение */
-      document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) reg.update(); });
-    }catch(e){}
+      if(worker.state==='redundant')throw Error();
+      if(worker.state==='installed')worker.postMessage('skipWaiting');
+      status.textContent=sw.controller?'Открываю обновлённую версию…':'Установлена последняя версия';
+    }catch{status.textContent='Не удалось проверить обновление. Проверьте подключение и попробуйте ещё раз.';}
+    finally{button.disabled=false;}
+  };
+  window.addEventListener('load',()=>register().catch(()=>{}));
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden && !button.disabled)register().then(reg=>reg.update()).catch(()=>{});
   });
 }
 
