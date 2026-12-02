@@ -380,22 +380,31 @@
     }catch{message('Не удалось прочитать локальный план. Импортируйте его сохранённую копию.');}
   };
   const calendar=byId('loan-calendar'),yearSelect=byId('lc-year'),yearList=byId('lc-years');
+  const showEducation=byId('lc-education');
   const monthLabel=new Intl.DateTimeFormat('ru',{month:'long',timeZone:'UTC'});
   function renderCalendar(run){
     byId('lc-content').hidden=!run;byId('lc-empty').hidden=!!run;
     if(!run)return;
     const years=new Map(),headers=['По графику','Досрочно','Всего за месяц','Остаток долга'];
-    const last=run.loans.every(l=>l.closed)?run.loans.map(l=>l.closed.slice(0,7)).sort().at(-1):run.months.at(-1).m;
+    const loans=run.loans.filter(l=>showEducation.checked || !l.edu);
+    const loanIds=new Set(loans.map(l=>l.id));
+    yearSelect.disabled=!loans.length;
+    if(!loans.length){
+      yearSelect.replaceChildren();
+      yearList.innerHTML='<p class="lc-no-loans">Нет кредитов для отображения.</p>';
+      return;
+    }
+    const last=loans.every(l=>l.closed)?loans.map(l=>l.closed.slice(0,7)).sort().at(-1):run.months.at(-1).m;
     for(const period of run.months){
       if(period.m>last)break;
       const year=period.m.slice(0,4);
       if(!years.has(year))years.set(year,[]);
       let due=0,extra=0;
       for(const e of period.events){
-        if(!e.loan)continue;
+        if(!loanIds.has(e.loan))continue;
         if(e.dueDate)due+=Math.round(e.amount*100);else extra+=Math.round(e.amount*100);
       }
-      const debt=period.balances.reduce((sum,b)=>sum+Math.round(b.balance*100),0);
+      const debt=period.balances.filter(b=>loanIds.has(b.id)).reduce((sum,b)=>sum+Math.round(b.balance*100),0);
       const amounts=[due,extra,due+extra,debt],label=monthLabel.format(new Date(period.m+'-01T00:00:00Z'));
       years.get(year).push('<tr><th scope="row"><button type="button" data-month="'+period.m+'" aria-label="Платежи за '+label+' '+year+'">'+label+'</button></th>'+
         amounts.map((n,i)=>'<td data-label="'+headers[i]+'">'+money(n/100)+'</td>').join('')+'</tr>');
@@ -412,6 +421,7 @@
     if(heading)yearList.scrollTop+=heading.getBoundingClientRect().top-yearList.getBoundingClientRect().top-yearList.clientTop;
   }
   yearSelect.onchange=jumpToYear;
+  showEducation.onchange=()=>renderCalendar(homeRun);
   yearList.addEventListener('scroll',()=>{
     const top=yearList.getBoundingClientRect().top+yearList.clientTop+1;
     for(const heading of yearList.querySelectorAll('h3')){
@@ -429,7 +439,7 @@
   yearList.onclick=e=>{
     const button=e.target.closest('button[data-month]');
     if(!button)return;
-    const key=button.dataset.month;asOf=lastDay(key);scope='all';
+    const key=button.dataset.month;asOf=lastDay(key);scope=showEducation.checked?'all':'ordinary';
     openPlan(false,key);
   };
   byId('dr-credit').onclick=()=>openPlan(true);
