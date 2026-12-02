@@ -129,3 +129,18 @@ test('платежи с 5-го по 19-е расходуют зарплату 5-
   assert.equal(balanceAt(result,'2031-01-06','f06').debt,50);
   assert.equal(cash('20'),cash('19')+2000-100);
 });
+test('фактическое пополнение заменяет прогноз и не меняет остаток до перевода',()=>{
+  const {balanceAt}=require('../credit-engine.js');
+  const p=fixture(),baseline=run(p)[0],id='savings:2031-01-31';
+  for(const actual of [500,0,baseline.deposit+200]){
+    p.facts[id]=actual;
+    const result=simulate(validate(p),'release',()=>0),[jan,feb]=result.months;
+    assert.equal(jan.actualDeposit,actual);assert.equal(jan.plannedDeposit,baseline.deposit);
+    assert.equal(balanceAt(result,'2031-01-30').savings,0);
+    const end=balanceAt(result,'2031-01-31');
+    assert.equal(end.available,baseline.deposit);assert.equal(end.cash,baseline.deposit-actual);
+    assert.equal(end.savings,actual);
+    assert.equal(feb.startCash,Math.min(0,end.cash));assert.equal(feb.startSavings,actual);
+  }
+  delete p.facts[id];assert.deepEqual(run(p)[0],baseline);
+});

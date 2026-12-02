@@ -819,10 +819,10 @@
 
 #credit-home{max-width:1060px;margin:12px auto 20px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 #credit-home h2,#salary-title{margin:0;font-size:1.15rem}
-#credit-home header,#credit-home footer,#salary-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#credit-home button,#credit-home select,#salary-dialog button,#salary-dialog input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px}
-#salary-dialog{width:min(390px,94vw);margin:auto;padding:20px;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:var(--card)}
-#salary-dialog::backdrop{background:#10241db3}#salary-dialog label{display:grid;gap:4px;margin:12px 0}
+#credit-home header,#credit-home footer,:is(#salary-dialog,#deposit-dialog) footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#credit-home button,#credit-home select,:is(#salary-dialog,#deposit-dialog) button,:is(#salary-dialog,#deposit-dialog) input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px}
+:is(#salary-dialog,#deposit-dialog){width:min(390px,94vw);margin:auto;padding:20px;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:var(--card)}
+:is(#salary-dialog,#deposit-dialog)::backdrop{background:#10241db3}:is(#salary-dialog,#deposit-dialog) label{display:grid;gap:4px;margin:12px 0}
 @media(max-width:600px){#credit-home{margin:8px 12px}}
 
 #credit-panel .cp-overview{padding:clamp(12px,3vw,22px);border:1px solid var(--line);border-radius:16px;background:var(--card)}
@@ -850,6 +850,7 @@
 #ch-net{font-size:1.4rem}.ch-date-options{font-size:.87rem}.ch-date-options label{display:block;margin:10px 0}
 #credit-home summary{cursor:pointer;color:var(--green);padding:5px 0}
 .ch-savings{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+#ch-deposit-edit{display:block;margin-top:8px}#ch-deposit-diff:not(:empty){display:block;margin-top:4px}
 .ch-savings strong{display:block;color:var(--green);font-size:1.35rem;font-variant-numeric:tabular-nums}.ch-savings span,.ch-savings small{font-size:.86rem}
 .ch-payments,.ch-debt{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
 #ch-period-note,#ch-extra{font-size:.88rem;margin:5px 0}
@@ -966,13 +967,13 @@
   <div id="ch-empty"><p id="ch-empty-message">Загрузите план с этого устройства или получите его с телефона.</p><button id="ch-setup">Подключить план</button></div>
   <div id="ch-content" hidden>
     <div class="ch-lead">
-      <div class="ch-money"><h3 id="ch-cash-title"></h3><strong id="ch-cash"></strong><small>На расходы по кредитному плану</small>
+      <div class="ch-money"><h3 id="ch-cash-title"></h3><strong id="ch-cash"></strong><small id="ch-cash-note">На расходы по кредитному плану</small>
         <details class="cash-details"><summary>Как посчитано</summary><div id="ch-cash-detail"></div></details>
         <details class="ch-date-options"><summary>Выбрать дату</summary><label>На конец дня <input id="ch-date" type="date"></label><div id="ch-days" aria-label="Быстрый выбор дня"></div><button id="ch-default" type="button">Вернуться к прогнозу</button></details>
       </div>
       <section class="ch-income"><h3>Зарплата за месяц на руки</h3><strong id="ch-net"></strong><ul id="ch-pays"></ul></section>
     </div>
-    <section class="ch-savings"><div><h3>Накопительный счёт</h3><span id="ch-deposit"></span></div><div><small id="ch-savings-label"></small><strong id="ch-savings"></strong></div></section>
+    <section class="ch-savings"><div><h3>Накопительный счёт</h3><span id="ch-deposit"></span><small id="ch-deposit-diff"></small><button type="button" id="ch-deposit-edit" disabled>Внести факт</button></div><div><small id="ch-savings-label"></small><strong id="ch-savings"></strong></div></section>
     <section class="ch-payments"><h3 id="ch-due-title">Ближайшие платежи</h3><p id="ch-period-note"></p><div id="ch-dues"></div>
       <div id="ch-feedback" role="status"><span></span> <button id="ch-undo" type="button" hidden>Отменить</button></div>
       <button id="ch-open" type="button">Календарь всех операций</button>
@@ -2900,6 +2901,11 @@ if('serviceWorker' in navigator && !window.Android){
   }
 })();
 </script>
+<dialog id="deposit-dialog" aria-labelledby="deposit-title"><form id="deposit-form" method="dialog">
+<h2 id="deposit-title">Пополнение накопительного счёта</h2><p id="deposit-plan"></p>
+<label for="deposit-amount">Сколько перевели за месяц, ₽</label><input id="deposit-amount" type="number" min="0" step=".01" required inputmode="decimal">
+<p>Если перевели меньше, разница останется в этом месяце. Если больше, план покажет дефицит средств.</p>
+<span id="deposit-status" role="status"></span><footer><button type="button" id="deposit-reset" hidden>Вернуть прогноз</button><button type="button" id="deposit-cancel">Отмена</button><button type="submit">Сохранить</button></footer></form></dialog>
 <dialog id="salary-dialog" aria-labelledby="salary-title"><form id="salary-form">
 <h2 id="salary-title">Изменить оклад</h2><label>Начиная с месяца<input name="from" type="month" required></label>
 <label>Оклад до НДФЛ, ₽<input name="gross" type="number" step=".01" min="0" required></label>
@@ -2932,8 +2938,8 @@ if('serviceWorker' in navigator && !window.Android){
     <p>Остаток по плану включает ожидаемые поступления и только внесённые расходы. Для строк бюджета без точного дня используются даты начала соответствующей части зарплатного цикла.</p></details></div>
   </div>
 </dialog>
-<script src="credit-engine.js?v=12"></script>
-<script src="credit-sync.js?v=12"></script>
-<script src="credit-ui.js?v=12"></script>
+<script src="credit-engine.js?v=13"></script>
+<script src="credit-sync.js?v=13"></script>
+<script src="credit-ui.js?v=13"></script>
 </body>
 </html>

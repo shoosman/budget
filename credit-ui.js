@@ -16,7 +16,8 @@
       const events=ledger.events.filter(e=>e.date<=until);
       const groups=new Map();
       for(const e of events){
-        const label=e.savings!==undefined?'Перевод на накопительный счёт':e.sign>0?'Поступления':e.id.startsWith('due:')?'Обязательные платежи по кредитам':e.id.startsWith('extra:')?'Досрочные платежи':'Прочие расходы';
+        if(e.savings!==undefined)continue;
+        const label=e.sign>0?'Поступления':e.id.startsWith('due:')?'Обязательные платежи по кредитам':e.id.startsWith('extra:')?'Досрочные платежи':'Прочие расходы';
         if(!groups.has(label))groups.set(label,[]);
         groups.get(label).push(e);
       }
@@ -27,6 +28,12 @@
           line(dateLabel(e.date)+' · '+esc(e.label)+' · '+(e.actual===null?'план':'факт'),e.sign*e.amount)).join('')+'</details>';
       }
       if(!events.length)html+='<p>С начала месяца по выбранную дату операций нет.</p>';
+      if(until===lastDay(ledger.m)){
+        const transfer=events.find(e=>e.savings!==undefined);
+        html+=line('Осталось до перевода в накопления',ledger.cashBeforeDeposit);
+        if(transfer)html+=line(transfer.actual===null?'Пополнение по плану':'Переведено по факту',transfer.amount)+line('После перевода',ledger.cash);
+        return html;
+      }
       return html+line('Остаток на '+dateLabel(until),events.at(-1)?.cash??ledger.startCash);
     }
     const previous=run.months[index-1];
@@ -44,18 +51,42 @@
   let chosenDate=null, homeEvents=[], lastPayment=null;
   function homeBalance(){
     const snapshot=CreditPlan.balanceAt(homeRun,homeDate,'all');
-    byId('ch-cash').textContent=money(snapshot.cash);
+    byId('ch-cash').textContent=money(snapshot.available);
+    byId('ch-cash-note').textContent=homeDate===lastDay(homeDate.slice(0,7))?'После всех платежей, до перевода в накопления':'На расходы по кредитному плану';
     byId('ch-savings-label').textContent='Накоплено по плану на '+shortDate(homeDate);
     byId('ch-savings').textContent=money(snapshot.savings);
     const selectedMonth=homeRun.months.find(m=>m.m===homeMonth);
-    byId('ch-deposit').textContent='Пополнение '+shortDate(lastDay(homeMonth))+' · '+money(selectedMonth.deposit);
-    byId('ch-cash').classList.toggle('negative',snapshot.cash<0);
+    const hasFact=selectedMonth.actualDeposit!==null;
+    byId('ch-deposit').textContent=(hasFact?'По факту':'По плану')+' на '+shortDate(lastDay(homeMonth))+' · '+money(selectedMonth.deposit);
+    byId('ch-deposit-edit').textContent=hasFact?'Изменить факт':'Внести факт';
+    byId('ch-deposit-edit').disabled=false;
+    const diff=selectedMonth.cash;
+    byId('ch-deposit-diff').textContent=!hasFact?'':diff>0?'Вне накоплений за месяц '+money(diff):diff<0?'Дефицит после перевода '+money(-diff):'Весь остаток переведён';
+    byId('ch-cash').classList.toggle('negative',snapshot.available<0);
     byId('ch-cash-detail').innerHTML=cashBreakdown(homeRun,homeDate);
     const ledger=homeRun.months.find(m=>m.m===homeDate.slice(0,7));
     const picker=byId('ch-date');
     const dates=[...new Set([ledger.m+'-01',...ledger.events.map(e=>e.date),lastDay(ledger.m),homeDate])].filter(d=>d>=picker.min && d<=picker.max).sort();
     byId('ch-days').innerHTML=dates.map(d=>'<button type="button" data-day="'+d+'" aria-label="Остатки на '+dateLabel(d)+'" aria-pressed="'+(homeDate===d)+'">'+d.slice(-2)+'.'+d.slice(5,7)+'</button>').join('');
   }
+  const depositDialog=byId('deposit-dialog'),depositInput=byId('deposit-amount');
+  byId('ch-deposit-edit').onclick=()=>{
+    const ledger=homeRun.months.find(m=>m.m===homeMonth);
+    depositDialog.dataset.date=lastDay(homeMonth);
+    byId('deposit-plan').textContent=monthName(homeMonth)+' · по плану '+money(ledger.plannedDeposit);
+    depositInput.value=ledger.deposit;
+    byId('deposit-reset').hidden=ledger.actualDeposit===null;
+    byId('deposit-status').textContent='';
+    depositDialog.showModal();depositInput.focus();depositInput.select();
+  };
+  function saveDeposit(value){
+    const date=depositDialog.dataset.date;
+    try{setFact({id:'savings:'+date,date},value);depositDialog.close();}
+    catch(err){byId('deposit-status').textContent='Не удалось сохранить. '+err.message;}
+  }
+  byId('deposit-form').onsubmit=e=>{e.preventDefault();saveDeposit(depositInput.valueAsNumber);};
+  byId('deposit-reset').onclick=()=>saveDeposit(null);
+  byId('deposit-cancel').onclick=()=>depositDialog.close();
   function showDay(date){
     chosenDate=date;home(homeRun);
   }
@@ -337,7 +368,7 @@
     const cards=[
       ['Осталось выплатить по плану',snapshot.future,'Основной долг и будущие выплаты процентов'],
       ['Из них проценты',snapshot.futureInterest,'До закрытия выбранных кредитов'],
-      ['На расходы на конец дня',snapshot.cash,'После операций кредитного плана'],
+      [asOf===lastDay(month)?'Остаток до перевода в накопления':'На расходы на конец дня',snapshot.available,'После операций кредитного плана'],
       ['Накопительный счёт',snapshot.savings,'По плану на '+fmtDate],
       ['Уплачено процентов с начала месяца',snapshot.interest,'По выбранным кредитам с учётом плана и факта']
     ];
@@ -388,7 +419,7 @@
     get('cp-scope').value=scope;
     const notes=loanComments(ledger.m);
     get('cp-list').innerHTML=visible.map((e,i)=>{
-      if(e.savings!==undefined)return '<article data-index="'+i+'"><time>'+shortDate(e.date)+'</time><div><strong>На накопительный счёт</strong><small>Свободный остаток после всех платежей</small></div><div class="cp-amt"><b>'+money(e.amount)+'</b><small>Накоплено по плану '+money(e.savings)+'</small></div></article>';
+      if(e.savings!==undefined)return '<article data-index="'+i+'"><time>'+shortDate(e.date)+'</time><div><strong>На накопительный счёт</strong><small>'+(e.actual===null?'Пополнение по плану':'Внесено по факту · план '+money(e.planned))+'</small></div><div class="cp-amt"><b>'+money(e.amount)+'</b><small>Накоплено по плану '+money(e.savings)+'</small></div></article>';
       const state=e.actual===null?'План':e.actual===0?'Пропущено':e.actual<e.planned?'Частично':'Факт';
       const detail=e.loan?(e.dueDate && e.date!==e.dueDate?'По графику '+shortDate(e.dueDate)+' · ':'')+'Проценты '+money(e.interest)+' · тело '+money(e.principal)+' · долг '+money(e.balance)+(e.arrears?' · недоплата '+money(e.arrears):'')+(e.unapplied?' · сверх долга '+money(e.unapplied):''):e.base!==undefined?'База на руки '+money(e.base):'';
       return '<article data-index="'+i+'"><time>'+e.date.slice(-2)+'.'+e.date.slice(5,7)+'</time><div><strong>'+esc([e.label,eventComment(e,notes)].filter(Boolean).join(' · '))+'</strong><small>'+detail+'</small></div><div class="cp-amt"><b>'+(e.sign>0?'+':'−')+money(e.amount)+'</b><small>'+state+(e.actual!==null?' · план '+money(e.planned):'')+' · деньги '+money(e.cash)+'</small><small class="cp-after"></small></div><details><summary>Ввести факт</summary><form data-i="'+i+'"><label>Факт, ₽ <input name="actual" aria-label="Сумма по факту" type="number" step=".01" min="0" required value="'+(e.actual??e.planned)+'"></label><button>Сохранить</button><button type="button" data-do="full">По плану</button><button type="button" data-do="skip">Пропущено</button><button type="button" data-do="reset">Снять факт</button></form></details></article>';
