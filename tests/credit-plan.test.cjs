@@ -52,7 +52,7 @@ test('срез на дату до и после платежа, остаток �
   const {balanceAt}=require('../credit-engine.js');
   const p=fixture(), result=simulate(validate(p),'release',()=>0);
   const a=balanceAt(result,'2031-01-14'),b=balanceAt(result,'2031-01-15');
-  assert.equal(a.debt,2000);assert.equal(a.future,2030);assert.equal(a.nextPayment.date,'2031-01-15');
+  assert.equal(a.debt,2000);assert.equal(a.future,2030);assert.equal(a.nextPayment.date,'2031-02-05');
   assert.equal(b.debt,1000);assert.equal(b.start,2000);assert.equal(b.interest,20);
   assert.equal(b.future,1010);assert.equal(b.futureInterest,10);assert.equal(b.cash,-40);
   assert.equal(balanceAt(result,'2031-01-15','all').debt,2000);
@@ -108,4 +108,24 @@ test('последний платёж уменьшает накопления о
   assert.equal(event.principal,100);assert.equal(event.interest,7);
   assert.equal(feb.events.some(e=>e.loan==='c'),false);
   assert.equal(feb.budget,baseline[1].budget);
+});
+
+test('платежи с 5-го по 19-е расходуют зарплату 5-го, а долг меняется по графику банка',()=>{
+  const {balanceAt}=require('../credit-engine.js');
+  const p=fixture();
+  const dates=['04','05','06','19','20','21'];
+  p.oneOffs=Object.fromEntries(dates.map(dd=>['f'+dd,{name:'Кредит '+dd,date:'2031-01-'+dd,principal:99,amount:100}]));
+  p.facts={'due:f06:2031-01-06':50,'due:f19:2031-01-19':0};
+  const result=simulate(validate(p),'release',()=>0), jan=result.months[0];
+  const rows=jan.events.filter(e=>e.finalOnly);
+  assert.deepEqual(rows.map(e=>e.date.slice(-2)),['04','05','05','05','20','21']);
+  assert.deepEqual(rows.map(e=>e.dueDate.slice(-2)),dates);
+  assert.deepEqual(rows.map(e=>e.amount),[100,100,50,0,100,100]);
+  const cash=d=>balanceAt(result,'2031-01-'+d).cash;
+  assert.equal(cash('04'),-100);
+  assert.equal(cash('05'),-100+2000-2040-150);
+  assert.equal(cash('19'),cash('05'));
+  assert.equal(balanceAt(result,'2031-01-05','f06').debt,99);
+  assert.equal(balanceAt(result,'2031-01-06','f06').debt,50);
+  assert.equal(cash('20'),cash('19')+2000-100);
 });

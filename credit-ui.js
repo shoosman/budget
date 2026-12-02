@@ -63,13 +63,15 @@
   byId('ch-date').onchange=e=>{if(e.target.value && e.target.validity.valid)showDay(e.target.value);};
   byId('ch-default').onclick=()=>showDay(null);
   byId('ch-group').onchange=()=>home(homeRun);
-  function paymentRows(events,notes,locked){
+  function paymentRows(events,notes,locked,grouped=false){
     return events.map(e=>{
       const note=eventComment(e,notes),status=e.actual===null?'По плану':e.actual===0?'Пропущено':e.actual<e.planned?'Внесено '+money(e.actual)+' · осталось '+money(e.planned-e.actual):'Оплачено '+money(e.actual);
       const full=e.actual===null || e.actual<e.planned;
       const edit=locked?'':(full?'<button type="button" class="ch-paid" data-action="full">Оплачено</button>':'')+
         '<details><summary>Изменить платёж</summary><form><label>Внесено всего, ₽ <input name="actual" type="number" step=".01" min="0" required value="'+(e.actual??e.planned)+'"></label><button>Сохранить</button><button type="button" data-action="skip">Пропустить</button>'+(e.actual!==null?'<button type="button" data-action="reset">Снять отметку</button>':'')+'</form></details>';
-      return '<div class="ch-payment" data-event="'+esc(e.id)+'"><div><strong>'+shortDate(e.date)+' · '+esc(e.label)+'</strong><small>'+esc([note,status].filter(Boolean).join(' · '))+'</small></div><b>'+money(e.planned)+'</b>'+edit+'</div>';
+      const title=e.dueDate && e.label==='Кредит · '+shortDate(e.dueDate)?'Разовый кредит':e.label;
+      const bank=e.dueDate && (grouped || e.dueDate!==e.date)?'По графику '+shortDate(e.dueDate):'';
+      return '<div class="ch-payment" data-event="'+esc(e.id)+'"><div><strong>'+(grouped?'':shortDate(e.date)+' · ')+esc(title)+'</strong><small>'+esc([bank,note,status].filter(Boolean).join(' · '))+'</small></div><b>'+money(e.planned)+'</b>'+edit+'</div>';
     }).join('');
   }
   function showPayments(ledger,next,until,todayKey){
@@ -82,7 +84,6 @@
     byId('ch-due-title').textContent=current?'Платежи до '+shortDate(until)+' включительно':'Платежи за '+monthName(homeMonth);
     const total=upcoming.reduce((n,e)=>n+Math.max(0,e.planned-(e.actual??0)),0);
     byId('ch-period-note').textContent=upcoming.length?'Осталось по графику '+money(total):'На этот период платежей по кредитам нет.';
-    const rowsHtml=items=>paymentRows(items,notes,locked);
     let first=current?upcoming:upcoming.filter(e=>e.date===upcoming[0]?.date);
     if(current && !upcoming.length){
       const nextDue=other.find(e=>e.date>until && e.actual===null);
@@ -92,10 +93,20 @@
         first=other.filter(e=>e.date===nextDue.date);
       }
     }
+    const early=rows.filter(e=>e.dueDate && e.date===homeMonth+'-05');
+    const beforeFifth=upcoming.some(e=>e.date<homeMonth+'-05' && e.actual===null);
+    const grouped=early.length>0 && (!current || (todayKey<homeMonth+'-20' && !beforeFifth));
+    if(grouped){
+      first=early;
+      const planned=early.reduce((n,e)=>n+e.planned,0);
+      const left=early.reduce((n,e)=>n+Math.max(0,e.planned-(e.actual??0)),0);
+      byId('ch-due-title').textContent='С зарплаты '+shortDate(homeMonth+'-05');
+      byId('ch-period-note').textContent='По графику с 5 по '+shortDate(homeMonth+'-19')+' · '+money(planned)+(left!==planned?' · осталось '+money(left):'');
+    }
     const rest=rows.filter(e=>!first.includes(e));
     const list=byId('ch-dues'),open=list.querySelector('.ch-more')?.open && list.dataset.month===homeMonth;
     list.dataset.month=homeMonth;
-    list.innerHTML=rowsHtml(first)+(rest.length?'<details class="ch-more"'+(open?' open':'')+'><summary>Другие платежи месяца ('+rest.length+')</summary>'+rowsHtml(rest)+'</details>':'');
+    list.innerHTML=paymentRows(first,notes,locked,grouped)+(rest.length?'<details class="ch-more"'+(open?' open':'')+'><summary>Другие платежи месяца ('+rest.length+')</summary>'+paymentRows(rest,notes,locked)+'</details>':'');
     if(lastPayment && (lastPayment.month!==homeMonth || (plan.facts[lastPayment.id]??null)!==lastPayment.value))lastPayment=null;
     byId('ch-feedback').querySelector('span').textContent=lastPayment?.message??'';
     byId('ch-undo').hidden=!lastPayment;
@@ -170,7 +181,7 @@
     const row=old??{id:nid(),recurring:!e.finalOnly};
     row.planEvent=e.id;
     row.name=e.loan && !e.label.startsWith('Кредит')?'Кредит · '+e.label:e.label;
-    const info=e.date.split('-').reverse().join('.')+(e.actual===0?' · пропущено':'');
+    const info=e.date.split('-').reverse().join('.')+(e.dueDate && e.date!==e.dueDate?' · по графику '+shortDate(e.dueDate):'')+(e.actual===0?' · пропущено':'');
     if(e.loan){
       if(!old || isCalendarComment(row))row.comment=eventComment(e,notes);
       row.planInfo=info;
@@ -340,12 +351,12 @@
       const width=opening?Math.min(100,100*end/opening):0;
       return '<button type="button" data-month="'+m.m+'"><span>'+monthName(m.m)+'</span><b>'+money(end)+'</b><i style="width:'+width+'%"></i></button>';
     }).join('');
-    get('cp-calendar-note').textContent='Все операции за месяц. Строка «После платежа» показывает основной долг по выбранной группе.';
+    get('cp-calendar-note').textContent='Все операции за месяц. Деньги на платежи с 5-го по 19-е учтены 5-го. Основной долг и проценты рассчитаны по датам банковского графика.';
     for(const row of get('cp-list').querySelectorAll('article')){
       const e=visible[Number(row.dataset.index)];
       row.classList.toggle('cp-day-end',e.date===asOf && visible[Number(row.dataset.index)+1]?.date!==asOf);
       const note=row.querySelector('.cp-after');
-      if(note)note.textContent=snapshot.after.has(e.id)?'После платежа: '+money(snapshot.after.get(e.id)):'';
+      if(note)note.textContent=snapshot.after.has(e.id)?'Долг после '+shortDate(e.dueDate??e.date)+' · '+money(snapshot.after.get(e.id)):'';
     }
   }
   get('cp-asof').onchange=e=>{
@@ -379,7 +390,7 @@
     get('cp-list').innerHTML=visible.map((e,i)=>{
       if(e.savings!==undefined)return '<article data-index="'+i+'"><time>'+shortDate(e.date)+'</time><div><strong>На накопительный счёт</strong><small>Свободный остаток после всех платежей</small></div><div class="cp-amt"><b>'+money(e.amount)+'</b><small>Накоплено по плану '+money(e.savings)+'</small></div></article>';
       const state=e.actual===null?'План':e.actual===0?'Пропущено':e.actual<e.planned?'Частично':'Факт';
-      const detail=e.loan?'Проценты '+money(e.interest)+' · тело '+money(e.principal)+' · долг '+money(e.balance)+(e.arrears?' · недоплата '+money(e.arrears):'')+(e.unapplied?' · сверх долга '+money(e.unapplied):''):e.base!==undefined?'База на руки '+money(e.base):'';
+      const detail=e.loan?(e.dueDate && e.date!==e.dueDate?'По графику '+shortDate(e.dueDate)+' · ':'')+'Проценты '+money(e.interest)+' · тело '+money(e.principal)+' · долг '+money(e.balance)+(e.arrears?' · недоплата '+money(e.arrears):'')+(e.unapplied?' · сверх долга '+money(e.unapplied):''):e.base!==undefined?'База на руки '+money(e.base):'';
       return '<article data-index="'+i+'"><time>'+e.date.slice(-2)+'.'+e.date.slice(5,7)+'</time><div><strong>'+esc([e.label,eventComment(e,notes)].filter(Boolean).join(' · '))+'</strong><small>'+detail+'</small></div><div class="cp-amt"><b>'+(e.sign>0?'+':'−')+money(e.amount)+'</b><small>'+state+(e.actual!==null?' · план '+money(e.planned):'')+' · деньги '+money(e.cash)+'</small><small class="cp-after"></small></div><details><summary>Ввести факт</summary><form data-i="'+i+'"><label>Факт, ₽ <input name="actual" aria-label="Сумма по факту" type="number" step=".01" min="0" required value="'+(e.actual??e.planned)+'"></label><button>Сохранить</button><button type="button" data-do="full">По плану</button><button type="button" data-do="skip">Пропущено</button><button type="button" data-do="reset">Снять факт</button></form></details></article>';
     }).join('');
     refreshOverview();

@@ -70,21 +70,21 @@ const CreditPlan = (() => {
         cash=round(cash+sign*amount);
         const e={id,date,label,planned,actual,amount,sign,cash,...detail};events.push(e);return e;
       }
-      function post(l,d,id,label,planned,isDue) {
+      function post(l,d,id,label,planned,dueDate) {
         const due=round(l.balance+l.interest);
-        const e=entry(id,d,label,planned,-1,{loan:l.id,...(l.finalOnly?{finalOnly:true}:{})});
+        const e=entry(id,d,label,planned,-1,{loan:l.id,...(dueDate?{dueDate}:{}),...(l.finalOnly?{finalOnly:true}:{})});
         const applied=Math.min(due,e.amount);
         e.interest=Math.min(round(l.interest),applied);
         e.principal=round(applied-e.interest);
         e.unapplied=round(e.amount-applied);
         paidInterest+=e.interest;
         l.interest=round(l.interest-e.interest); l.balance=round(l.balance-e.principal);
-        if(isDue)l.arrears=round(Math.min(l.balance+l.interest,Math.max(0,planned-applied)));
+        if(dueDate)l.arrears=round(Math.min(l.balance+l.interest,Math.max(0,planned-applied)));
         else l.arrears=round(Math.max(0,l.arrears-applied));
-        if(!l.balance && !l.interest && !l.closed)l.closed=d;
+        if(!l.balance && !l.interest && !l.closed)l.closed=dueDate||d;
         e.balance=l.balance;e.arrears=l.arrears;return e;
       }
-      function schedule(d,order,fn){queue.push({d,order,fn});}
+      function schedule(d,order,fn,bankDate=d){queue.push({d,order,fn,bankDate});}
       const effective=changes.filter(from=>from<=m).at(-1);
       const salary=effective ? c.salaries[effective] : c.gross;
       const scenario=forecast && m>=c.raiseFrom && (!effective || effective<c.raiseFrom);
@@ -111,13 +111,19 @@ const CreditPlan = (() => {
       for(const l of loans){
         const rows=l.rows.filter(r=>r[0].startsWith(m));
         if(!rows.length && l.index===l.rows.length && !l.closed)rows.push([last,l.regular,0]);
-        for(const [d,amount] of rows)schedule(d,2,()=>{
-          accrue(l,d);
-          if(!l.closed || own(facts,'due:'+l.id+':'+d))post(l,d,'due:'+l.id+':'+d,l.name,round(Math.min(l.balance+l.interest,amount+l.arrears)),true);
-          if(l.index<l.rows.length)l.index++;
-        });
+        for(const [dueDate,amount] of rows){
+          const dd=Number(dueDate.slice(-2));
+          const payDate=dd>=5 && dd<20?m+'-05':dueDate;
+          schedule(payDate,2,()=>{
+            // Budget the cash on payday, but keep the bank's interest period and recorded payment ID.
+            accrue(l,dueDate);
+            const id='due:'+l.id+':'+dueDate;
+            if(!l.closed || own(facts,id))post(l,payDate,id,l.name,round(Math.min(l.balance+l.interest,amount+l.arrears)),dueDate);
+            if(l.index<l.rows.length)l.index++;
+          },dueDate);
+        }
       }
-      queue.sort((a,b)=>a.d.localeCompare(b.d)||a.order-b.order).forEach(e=>e.fn());
+      queue.sort((a,b)=>a.d.localeCompare(b.d)||a.order-b.order||a.bankDate.localeCompare(b.bankDate)).forEach(e=>e.fn());
       const gain=m>=c.raiseFrom?round(Math.max(0,actualSalary-baseConfirmed)):0;
       let budget=m>=c.start?round(Math.min(Math.max(0,cash-unconfirmed),c.extra+released*c.roll/100+gain+bonusReceived)):0;
       const eligible=loans.filter(l=>!l.edu);
@@ -164,12 +170,12 @@ const CreditPlan = (() => {
           if(event.savings!==undefined)savings=event.savings;
         }
         if(!loans.has(event.loan))continue;
-        if(event.date<=date){
+        if(!nextPayment && event.date>date && event.amount>0)nextPayment=event;
+        if((event.dueDate??event.date)<=date){
           debt-=event.principal;
           if(period===ledger){principal+=event.principal;interest+=event.interest;}
         }else{
           futurePrincipal+=event.principal;futureInterest+=event.interest;
-          if(!nextPayment && event.amount>0)nextPayment=event;
         }
       }
     }
