@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+<meta name="referrer" content="no-referrer">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Считалка</title>
@@ -2922,7 +2923,7 @@ if('serviceWorker' in navigator && !window.Android){
     <p id="cp-release"></p>
     <h3>Календарь месяца</h3><small id="cp-calendar-note"></small><div id="cp-list"></div>
     </div><div id="cp-config-view"><details><summary>Добавить последний платёж по кредиту</summary>
-      <form id="cp-once"><label>Название <input name="name" required></label><label>Дата платежа <input name="date" type="date" required></label><label>Сумма платежа, ₽ <input name="amount" type="number" step=".01" min=".01" required></label><label>Остаток долга, ₽ <input name="principal" type="number" step=".01" min=".01" required></label><button>Добавить платёж</button></form></details><h3>Порядок погашения</h3><select id="cp-strategy" aria-label="Стратегия"><option value="release">Освободить обязательный платёж</option><option value="rate">Сначала максимальная ставка</option></select>
+      <form method="dialog" id="cp-once"><label>Название <input name="name" required></label><label>Дата платежа <input name="date" type="date" required></label><label>Сумма платежа, ₽ <input name="amount" type="number" step=".01" min=".01" required></label><label>Остаток долга, ₽ <input name="principal" type="number" step=".01" min=".01" required></label><button disabled>Добавить платёж</button></form></details><h3>Порядок погашения</h3><select id="cp-strategy" aria-label="Стратегия"><option value="release">Освободить обязательный платёж</option><option value="rate">Сначала максимальная ставка</option></select>
     <p>Первое правило выбирает кредит, который высвободит больше ежемесячных рублей на рубль закрытия. Второе выбирает самую высокую ставку.</p><label><input id="cp-forecast" type="checkbox"> Для сравнения предположить, что прогноз зарплаты и премии исполнится</label><div id="cp-comparison"></div>
     <details><summary>Остатки и ставки</summary><ul id="cp-loans"></ul><small>Ставки в заполненном плане оценены по банковским графикам. При отклонениях проценты пересчитываются по дням и остатку с учётом процентной части соответствующего периода. Штрафы банка в расчёт не входят.</small></details>
     <details><summary>Настройки плана</summary><form id="cp-settings"><div id="cp-fields"></div><button>Сохранить настройки</button></form>
@@ -2931,8 +2932,8 @@ if('serviceWorker' in navigator && !window.Android){
     <p>Остаток по плану включает ожидаемые поступления и только внесённые расходы. Для строк бюджета без точного дня используются даты начала соответствующей части зарплатного цикла.</p></details></div>
   </div>
 </dialog>
-<script src="credit-engine.js"></script>
-<script src="credit-sync.js"></script>
-<script src="credit-ui.js"></script>
+<script src="credit-engine.js?v=11"></script>
+<script src="credit-sync.js?v=11"></script>
+<script src="credit-ui.js?v=11"></script>
 </body>
 </html>

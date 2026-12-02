@@ -452,6 +452,7 @@
       e.target.reset();message('Разовый платёж добавлен.');
     }catch(err){message('Не удалось добавить платёж. '+err.message);}
   };
+  get('cp-once').querySelector('button').disabled=false;
   get('cp-settings').onsubmit=e=>{e.preventDefault();const form=e.target;edit(p=>{for(const k of Object.keys(labels))p.config[k]=k==='bonusDate'?form.elements[k].value:form.elements[k].valueAsNumber;});updateMonths(currentMonth);};
   get('cp-strategy').onchange=e=>{edit(p=>{p.config.strategy=e.target.value;});updateMonths(currentMonth);};
   get('cp-forecast').onchange=render;
