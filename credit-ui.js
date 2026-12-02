@@ -173,6 +173,14 @@
     byId('ch-balance').innerHTML=[['На начало',end.start],['На конец',end.debt],['Уменьшение',end.principal]].map(([k,v])=>'<div><small>'+k+'</small><b>'+money(v)+'</b></div>').join('');
     byId('ch-extra').textContent='Досрочно за месяц '+money(ledger.events.filter(e=>e.id.startsWith('extra:')).reduce((n,e)=>n+e.amount,0));
   }
+  const monthNav=byId('ch-month').parentElement,monthHeader=monthNav.parentElement;
+  const phoneLayout=window.matchMedia('(max-width:640px)');
+  function positionMonthNav(){
+    if(phoneLayout.matches)byId('hide-done').before(monthNav);
+    else monthHeader.append(monthNav);
+  }
+  positionMonthNav();
+  phoneLayout.addEventListener('change',positionMonthNav);
   byId('ch-month').onchange=e=>selectBudgetMonth(e.target.value);
   for(const [id,delta] of [['ch-prev',-1],['ch-next',1]])byId(id).onclick=()=>{
     const el=byId('ch-month'),next=el.options[el.selectedIndex+delta];if(next)selectBudgetMonth(next.value);

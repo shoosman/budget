@@ -876,6 +876,24 @@
 #credit-panel[data-mode=settings] #cp-calendar-view,#credit-panel[data-mode=calendar] #cp-config-view,#credit-panel[data-mode=calendar] #cp-sync-settings,#credit-panel[data-mode=calendar] #cp-transfer{display:none}
 #ch-sync-state{display:block;color:var(--muted);margin-top:5px}
 .ch-month-nav{display:flex;align-items:center;gap:4px}.ch-month-nav button{min-width:40px;min-height:40px}.ch-month-nav select{max-width:60vw}
+@media(max-width:640px){
+  .topbar{padding:4px 12px;margin:0;border-bottom:1px solid var(--line)}
+  .title-row{width:100%;gap:4px;flex-wrap:nowrap}
+  .title-row:has(.ch-month-nav) h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .title-row .ch-month-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:0;min-width:0;max-width:22rem;flex:1;margin-right:auto}
+  .title-row .ch-month-nav :is(button,select){height:44px;min-width:0;border:0;background:transparent;font:inherit;color:var(--ink);cursor:pointer}
+  .title-row .ch-month-nav select{width:100%;max-width:none;font-weight:650;text-align:center;text-overflow:ellipsis}
+  .title-row .ch-month-nav button{font-size:1.16rem;color:var(--green)}
+  .title-row :is(#undo-btn,#menu-btn){min-width:44px;min-height:44px;flex-shrink:0}
+  .title-row #undo-btn:disabled{display:none}
+  #credit-home{margin:8px 10px;padding:12px}
+  #credit-home:has(#ch-content[hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 10px;margin:0 12px;padding:3px 0;border:0;background:transparent}
+  #credit-home:has(#ch-content[hidden]) h2{font-size:.92rem}
+  #ch-empty:has(#ch-setup:not([hidden])) #ch-empty-message{display:none}
+  #credit-home #ch-setup{min-height:44px;padding:4px 0;border:0;background:transparent;color:var(--green);font-size:.85rem;text-decoration:underline;text-underline-offset:3px}
+  #ch-empty-message{margin:4px 0;font-size:.85rem;color:var(--muted)}
+}
+
 #loan-calendar{width:min(880px,96vw);max-width:100%;margin:auto;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink)}
 #loan-calendar::backdrop{background:#10241db3}
 #loan-calendar header,.lc-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px}
@@ -3015,8 +3033,8 @@ if('serviceWorker' in navigator && !window.Android && /^https?:$/.test(location.
     <p>Остаток по плану включает ожидаемые поступления и только внесённые расходы. Для строк бюджета без точного дня используются даты начала соответствующей части зарплатного цикла.</p></details></div>
   </div>
 </dialog>
-<script src="credit-engine.js?v=17"></script>
-<script src="credit-sync.js?v=17"></script>
-<script src="credit-ui.js?v=17"></script>
+<script src="credit-engine.js?v=18"></script>
+<script src="credit-sync.js?v=18"></script>
+<script src="credit-ui.js?v=18"></script>
 </body>
 </html>
