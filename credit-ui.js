@@ -304,23 +304,60 @@
     const active=Object.keys(c.salaries??{}).sort().filter(m=>m<=from).at(-1);
     salaryForm.elements.gross.value=active?c.salaries[active]:c.gross;
   }
+  function salaryLog(){
+    const entries=Object.entries(plan.config.salaries??{}).sort();
+    byId('salary-log').innerHTML=entries.length?'<h3>Сохранённые изменения</h3>'+entries.map(([m,v])=>
+      '<div><span>'+monthName(m)+' · '+money(v)+'</span>'+(m>=salaryForm.elements.from.min?'<button type="button" data-from="'+m+'" aria-label="Отменить изменение за '+monthName(m)+'">Отменить</button>':'')+'</div>').join(''):'';
+  }
   byId('dr-salary').onclick=()=>{
     if(!plan){byId('dr-credit').click();message('Импортируйте кредитный план, чтобы настроить оклад.');return;}
     closeDrawer();const c=plan.config;
-    salaryForm.elements.from.min=currentMonth<c.start?c.start:currentMonth;salaryForm.elements.from.value=salaryForm.elements.from.min;
-    salaryValue();byId('salary-status').textContent='';
-    byId('salary-log').textContent=Object.entries(c.salaries??{}).sort().map(([m,v])=>monthName(m)+' · '+money(v)).join(' / ');
+    salaryForm.elements.from.min=currentMonth<c.start?c.start:currentMonth;
+    salaryForm.elements.from.value=activeMonth>=salaryForm.elements.from.min && /^20\d\d-\d\d$/.test(activeMonth)?activeMonth:salaryForm.elements.from.min;
+    salaryValue();salaryLog();byId('salary-status').textContent='';byId('salary-result').hidden=true;
     salaryDialog.showModal();
   };
   salaryForm.elements.from.onchange=salaryValue;
+  salaryForm.oninput=()=>{byId('salary-result').hidden=true;byId('salary-status').textContent='';};
   byId('salary-cancel').onclick=()=>salaryDialog.close();
+  function salaryCandidate(){
+    const candidate=JSON.parse(JSON.stringify(plan));
+    candidate.config.salaries={...candidate.config.salaries,[salaryForm.elements.from.value]:salaryForm.elements.gross.valueAsNumber};
+    return CreditPlan.validate(candidate);
+  }
+  byId('salary-try').onclick=()=>{
+    if(!salaryForm.reportValidity())return;
+    try{
+      const from=salaryForm.elements.from.value;
+      const metrics=p=>{
+        const run=CreditPlan.simulate(p,p.config.strategy,bonusAnnualTax);
+        const period=run.months.find(m=>m.m===from);
+        const extra=period?.events.filter(e=>e.id.startsWith('extra:')).reduce((n,e)=>n+e.amount,0)??0;
+        const loans=run.loans.filter(l=>!l.edu),last=loans.map(l=>l.closed).sort().at(-1);
+        return [money(extra),money(period?.ordinary??0),loans.length && loans.every(l=>l.closed)?dateLabel(last):'—'];
+      };
+      const before=metrics(plan),after=metrics(salaryCandidate()),box=byId('salary-result');
+      box.innerHTML='<strong>Прогноз · '+monthName(from)+'</strong><table><thead><tr><th></th><th>Сейчас</th><th>С новым окладом</th></tr></thead><tbody>'+
+        ['Досрочно за месяц','Остаток обычных кредитов','Закрытие обычных кредитов'].map((label,i)=>'<tr><th scope="row">'+label+'</th><td>'+before[i]+'</td><td>'+after[i]+'</td></tr>').join('')+'</tbody></table>';
+      box.hidden=false;
+    }catch(err){byId('salary-status').textContent=err.message;}
+  };
+  function applySalary(candidate,from){
+    save(candidate);updateMonths(from);selectBudgetMonth(from);render();
+  }
+  byId('salary-log').onclick=e=>{
+    const from=e.target.dataset.from;
+    if(!from || from<salaryForm.elements.from.min || !Object.hasOwn(plan.config.salaries??{},from))return;
+    try{
+      const candidate=JSON.parse(JSON.stringify(plan));delete candidate.config.salaries[from];
+      applySalary(candidate,from);salaryForm.elements.from.value=from;salaryValue();salaryLog();byId('salary-result').hidden=true;
+      byId('salary-status').textContent='Изменение отменено. Оклад с этого месяца — '+money(salaryForm.elements.gross.valueAsNumber)+'.';
+    }catch(err){byId('salary-status').textContent=err.message;}
+  };
   salaryForm.onsubmit=e=>{
     e.preventDefault();
-    try{
-      const candidate=JSON.parse(JSON.stringify(plan)), from=salaryForm.elements.from.value;
-      candidate.config.salaries={...candidate.config.salaries,[from]:salaryForm.elements.gross.valueAsNumber};
-      save(candidate);updateMonths(from);selectBudgetMonth(from);render();salaryDialog.close();
-    }catch(err){byId('salary-status').textContent=err.message;}
+    try{applySalary(salaryCandidate(),salaryForm.elements.from.value);salaryDialog.close();}
+    catch(err){byId('salary-status').textContent=err.message;}
   };
   function message(s){get('cp-status').textContent=s;}
   function save(candidate,replace=false){
@@ -331,7 +368,9 @@
     panel.dataset.mode=settings?'settings':'calendar';
     get('cp-title').textContent=settings?'Настройки кредитного плана':'Календарь погашения';
     get('cp-mode').textContent=settings?'Открыть календарь':'Настройки плана';
-    get('cp-sync-settings').open=settings;
+    get('cp-sync-settings').open=settings && (!plan || !get('cp-conflict').hidden);
+    get('cp-sync-label').textContent=planSync.enabled()?'· включена':'· выключена';
+    get('cp-transfer').open=settings && !plan;
   }
   get('cp-mode').onclick=()=>setMode(panel.dataset.mode!=='settings');
   function openPlan(settings,selectedMonth=activeMonth){
@@ -340,7 +379,7 @@
       load();
       render();
       setMode(settings||!plan);
-      if(settings && plan)get('cp-settings').parentElement.open=true;
+      if(settings && plan)for(const d of get('cp-config-view').querySelectorAll('details'))d.open=false;
     }catch{message('Не удалось прочитать локальный план. Импортируйте его сохранённую копию.');}
   };
   const calendar=byId('loan-calendar'),yearSelect=byId('lc-year'),yearList=byId('lc-years');
@@ -490,7 +529,7 @@
     get('cp-comparison').innerHTML=Object.entries(comparison).map(([k,r])=>{
       const ordinary=r.loans.filter(l=>!l.edu).sort((a,b)=>(a.closed||'9999').localeCompare(b.closed||'9999'));
       const interest=r.months.flatMap(v=>v.events).filter(e=>ordinary.some(l=>l.id===e.loan)).reduce((s,e)=>s+e.interest,0);
-      return '<section><b>'+names[k]+'</b><p>'+money(interest)+' процентов по обычным кредитам</p><small>'+ordinary.map(l=>esc(l.name)+' · '+(l.closed||'не закрыт')).join('<br>')+'</small></section>';
+      return '<section><b>'+names[k]+'</b><p>'+money(interest)+' процентов по обычным кредитам</p><details><summary>Даты закрытия</summary><small>'+ordinary.map(l=>esc(l.name)+' · '+(l.closed||'не закрыт')).join('<br>')+'</small></details></section>';
     }).join('');
     get('cp-loans').innerHTML=selected.loans.map(l=>{
       const s=ledger.balances.find(b=>b.id===l.id);
@@ -560,7 +599,10 @@
   const planSync=CreditSync.connect({
     getPlan:()=>plan,
     accept(candidate){localStorage.setItem(key,JSON.stringify(candidate));plan=candidate;preview=null;renderAll();updateMonths(currentMonth);if(panel.open)render();},
-    status(text,conflict=false){byId('ch-sync-state').textContent=text;get('cp-sync-off').hidden=!planSync.enabled();get('cp-sync-state').textContent=text;get('cp-conflict').hidden=!conflict;}
+    status(text,conflict=false){
+      get('cp-sync-label').textContent=planSync.enabled()?'· включена':'· выключена';
+      if(conflict)get('cp-sync-settings').open=true;
+      byId('ch-sync-state').textContent=text;get('cp-sync-off').hidden=!planSync.enabled();get('cp-sync-state').textContent=text;get('cp-conflict').hidden=!conflict;}
   });
   get('cp-sync').onclick=()=>planSync.enable();
   get('cp-sync-off').onclick=()=>planSync.pause();

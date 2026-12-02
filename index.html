@@ -914,6 +914,18 @@
 #lc-years th:first-child,#lc-years td,#lc-years td:last-child{padding:0;text-align:left;font-size:.82rem}#lc-years td::before{content:attr(data-label);display:block;font-size:.7rem;font-weight:400;color:var(--muted)}
 #lc-years td:last-child{grid-row:1;grid-column:2/4;text-align:right;font-size:.97rem}#lc-years td:last-child::before{display:inline;margin-right:5px}
 #lc-years tbody th{align-self:center}#lc-years h3{padding:8px 12px}}
+#cp-strategy{box-sizing:border-box;max-width:100%}
+#salary-dialog{max-height:90dvh;overflow:auto}
+#salary-result{background:var(--green-soft);padding:10px 12px;border-radius:10px;margin:10px 0}
+#salary-result table{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
+#salary-result th,#salary-result td{padding:5px 2px;text-align:right}#salary-result th:first-child{text-align:left}
+#salary-log>div{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:6px 0}
+#salary-log button{color:var(--green);font-size:.84rem}#salary-dialog footer{margin-top:12px}
+#credit-panel[data-mode=settings] details{border-bottom:1px solid var(--line);margin:0;padding:8px 0}
+#credit-panel[data-mode=settings] summary{font-weight:500;color:var(--ink);padding:4px 0}
+#credit-panel #cp-sync-label{display:inline;font-size:.8rem;color:var(--muted)}
+#cp-sync-state:empty,#cp-status:empty,#ch-sync-state:empty{display:none}
+#credit-home:has(#ch-content[hidden]) #ch-sync-state{flex-basis:100%}
 </style>
 </head>
 <body>
@@ -1029,8 +1041,8 @@
     <section class="ch-debt"><header><h3>Основной долг за месяц</h3><select id="ch-group" aria-label="Группа кредитов"><option value="all">Все кредиты</option><option value="ordinary">Обычные</option><option value="education">Образовательные</option></select></header>
       <div id="ch-balance"></div><p id="ch-extra"></p><button id="ch-trend" type="button">Долг по месяцам и проценты</button>
     </section>
-    <small id="ch-sync-state" role="status"></small>
   </div>
+  <small id="ch-sync-state" role="status"></small>
 </section>
 <section class="budget-overview"><h2>Записи бюджета за месяц</h2>
     <button class="hero-mini" id="hero-mini" type="button">
@@ -2527,7 +2539,7 @@ document.getElementById('dr-hide-done').addEventListener('change', (e)=>{
 
 /* системная кнопка «Назад» в Android: сначала закрываем открытое */
 window.androidBack = function(){
-  for(const id of ['credit-panel','loan-calendar']){
+  for(const id of ['credit-panel','loan-calendar','salary-dialog']){
     const dialog=document.getElementById(id);if(dialog.open){dialog.close();return true;}
   }
   if(document.getElementById('bonus-overlay').classList.contains('open')){ bonusClose(); return true; }
@@ -2994,11 +3006,11 @@ if('serviceWorker' in navigator && !window.Android && /^https?:$/.test(location.
 <label for="deposit-amount">Сколько перевели за месяц, ₽</label><input id="deposit-amount" type="number" min="0" step=".01" required inputmode="decimal">
 <p>Если перевели меньше, разница останется в этом месяце. Если больше, план покажет дефицит средств.</p>
 <span id="deposit-status" role="status"></span><footer><button type="button" id="deposit-reset" hidden>Вернуть прогноз</button><button type="button" id="deposit-cancel">Отмена</button><button type="submit">Сохранить</button></footer></form></dialog>
-<dialog id="salary-dialog" aria-labelledby="salary-title"><form id="salary-form">
+<dialog id="salary-dialog" aria-labelledby="salary-title"><form id="salary-form" method="dialog">
 <h2 id="salary-title">Изменить оклад</h2><label>Начиная с месяца<input name="from" type="month" required></label>
 <label>Оклад до НДФЛ, ₽<input name="gross" type="number" step=".01" min="0" required></label>
-<p>Оклад действует до следующего изменения. Обе выплаты и НДФЛ рассчитаются автоматически.</p>
-<p id="salary-log"></p><span id="salary-status" role="status"></span><footer><button type="button" id="salary-cancel">Закрыть</button><button>Сохранить</button></footer></form></dialog>
+<p>Прогноз можно посмотреть без сохранения. Сохранённый оклад действует до следующего изменения.</p>
+<button type="button" id="salary-try">Посмотреть прогноз</button><div id="salary-result" hidden aria-live="polite"></div><div id="salary-log"></div><span id="salary-status" role="status"></span><footer><button type="button" id="salary-cancel">Закрыть</button><button>Сохранить</button></footer></form></dialog>
 <dialog id="loan-calendar" aria-labelledby="lc-title">
   <header><h2 id="lc-title">Календарь кредитов</h2><form method="dialog"><button aria-label="Закрыть календарь">Закрыть</button></form></header>
   <div id="lc-empty" hidden><p>Чтобы увидеть платежи по месяцам, загрузите свой план в настройках кредитов.</p><button id="lc-setup" type="button">Настройки кредитного плана</button></div>
@@ -3008,9 +3020,7 @@ if('serviceWorker' in navigator && !window.Android && /^https?:$/.test(location.
 </dialog>
 <dialog id="credit-panel" aria-labelledby="cp-title">
   <header><div><small>Считалка / Планирование</small><h2 id="cp-title">Погашение кредитов</h2></div><button id="cp-close" aria-label="Закрыть раздел">Закрыть</button></header>
-  <div id="cp-transfer" class="cp-tools"><label class="cp-import">Импорт плана<input id="cp-file" type="file" accept=".json,application/json"></label><button hidden id="cp-export">Скачать свой план</button></div>
-  <details id="cp-sync-settings"><summary>Синхронизация плана с телефоном</summary><p>План, оклады и отметки сохраняются в секретном GitHub Gist вашего бюджета. Обладатель ссылки на Gist сможет прочитать данные. Подключите тот же бюджет и включите синхронизацию плана на обоих устройствах.</p>
-  <button id="cp-sync" type="button">Синхронизировать план</button> <button id="cp-sync-off" type="button" hidden>Приостановить на этом устройстве</button><p id="cp-sync-state" role="status"></p><div id="cp-conflict" hidden><button data-choice="local">Использовать план этого устройства</button><button data-choice="remote">Использовать облачный план</button></div></details><p role="status" id="cp-status"></p>
+  <p role="status" id="cp-status"></p>
   <div id="cp-body" hidden>
     <div class="cp-tools"><button id="cp-mode" type="button">Открыть календарь</button></div><div id="cp-calendar-view">
     <h3 id="cp-period"></h3>
@@ -3023,18 +3033,23 @@ if('serviceWorker' in navigator && !window.Android && /^https?:$/.test(location.
     <details id="cp-outlook"><summary>Как будет меняться долг по месяцам</summary><div id="cp-trend"></div></details>
     <p id="cp-release"></p>
     <h3>Календарь месяца</h3><small id="cp-calendar-note"></small><div id="cp-list"></div>
-    </div><div id="cp-config-view"><details><summary>Добавить последний платёж по кредиту</summary>
-      <form method="dialog" id="cp-once"><label>Название <input name="name" required></label><label>Дата платежа <input name="date" type="date" required></label><label>Сумма платежа, ₽ <input name="amount" type="number" step=".01" min=".01" required></label><label>Остаток долга, ₽ <input name="principal" type="number" step=".01" min=".01" required></label><button disabled>Добавить платёж</button></form></details><h3>Порядок погашения</h3><select id="cp-strategy" aria-label="Стратегия"><option value="release">Освободить обязательный платёж</option><option value="rate">Сначала максимальная ставка</option></select>
-    <p>Первое правило выбирает кредит, который высвободит больше ежемесячных рублей на рубль закрытия. Второе выбирает самую высокую ставку.</p><label><input id="cp-forecast" type="checkbox"> Для сравнения предположить, что прогноз зарплаты и премии исполнится</label><div id="cp-comparison"></div>
+    </div><div id="cp-config-view"><h3>Порядок погашения</h3><select id="cp-strategy" aria-label="Стратегия"><option value="release">Освободить обязательный платёж</option><option value="rate">Сначала максимальная ставка</option></select>
+    <details id="cp-compare-settings"><summary>Сравнить стратегии</summary><p>Освобождение платежа учитывает, на сколько уменьшатся ежемесячные обязательства при закрытии кредита. Стратегия по ставке направляет досрочный платёж на самый дорогой кредит.</p>
+    <label><input id="cp-forecast" type="checkbox"> Учесть прогноз повышения и премии</label><div id="cp-comparison"></div></details>
+    <details><summary>Добавить последний платёж по кредиту</summary>
+      <form method="dialog" id="cp-once"><label>Название <input name="name" required></label><label>Дата платежа <input name="date" type="date" required></label><label>Сумма платежа, ₽ <input name="amount" type="number" step=".01" min=".01" required></label><label>Остаток долга, ₽ <input name="principal" type="number" step=".01" min=".01" required></label><button disabled>Добавить платёж</button></form></details>
     <details><summary>Остатки и ставки</summary><ul id="cp-loans"></ul><small>Ставки в заполненном плане оценены по банковским графикам. При отклонениях проценты пересчитываются по дням и остатку с учётом процентной части соответствующего периода. Штрафы банка в расчёт не входят.</small></details>
-    <details><summary>Настройки плана</summary><form id="cp-settings"><div id="cp-fields"></div><button>Сохранить настройки</button></form>
+    <details><summary>Суммы и правила плана</summary><form id="cp-settings"><div id="cp-fields"></div><button>Сохранить настройки</button></form>
     <p>Зарплата разделена между 5-м и 20-м числом. База на руки рассчитана из оклада без повышения с учётом годовой шкалы НДФЛ. Прибавка определяется по выплатам из действующего оклада сверх базовой зарплаты на руки. Если банк зачислил другую сумму, её можно уточнить в календаре.</p>
     <p>Досрочный платёж назначен на последний день месяца после обязательных расходов. Лимит включает фиксированную сумму, долю платежей по уже закрытым обычным кредитам и прибавку по действующему окладу с учётом поправок по факту, а также полученную премию. Частичная досрочка сокращает срок. Высвобождение действует со следующего месяца.</p>
     <p>Остаток по плану включает ожидаемые поступления и только внесённые расходы. Для строк бюджета без точного дня используются даты начала соответствующей части зарплатного цикла.</p></details></div>
   </div>
+  <details id="cp-transfer"><summary>Файл плана</summary><div class="cp-tools"><label class="cp-import">Импорт плана<input id="cp-file" type="file" accept=".json,application/json"></label><button hidden id="cp-export">Скачать свой план</button></div></details>
+  <details id="cp-sync-settings"><summary>Синхронизация с телефоном <small id="cp-sync-label"></small></summary><p>Подключите один бюджет на обоих устройствах. План хранится в секретном GitHub Gist и доступен по ссылке.</p>
+  <button id="cp-sync" type="button">Синхронизировать план</button> <button id="cp-sync-off" type="button" hidden>Приостановить на этом устройстве</button><p id="cp-sync-state" role="status"></p><div id="cp-conflict" hidden><button data-choice="local">Использовать план этого устройства</button><button data-choice="remote">Использовать облачный план</button></div></details>
 </dialog>
-<script src="credit-engine.js?v=18"></script>
-<script src="credit-sync.js?v=18"></script>
-<script src="credit-ui.js?v=18"></script>
+<script src="credit-engine.js?v=19"></script>
+<script src="credit-sync.js?v=19"></script>
+<script src="credit-ui.js?v=19"></script>
 </body>
 </html>

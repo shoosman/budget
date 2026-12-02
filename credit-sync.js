@@ -74,7 +74,9 @@ const CreditSync = (() => {
           if(!m.choice){status('На устройствах разные планы. Выберите, какую копию использовать.',true);return;}
           if(m.choice==='local')local=snapshot(existing,m.device);
         }else if(!local && existing && !remote.length)local=snapshot(existing,m.device);
-        if(!local && !remote.length){status('Связь настроена. Импортируйте план на одном из устройств.');return;}
+        if(!local && !remote.length){status('Ожидаем план. На устройстве с планом нажмите «Синхронизировать план».');
+          if(!document.hidden){clearTimeout(timer);timer=setTimeout(syncPlan,30000);}
+          return;}
         const merged=merge(local?[...remote,local]:remote);
         m.env=merged;delete m.choice;localStorage.setItem(key,JSON.stringify(m));
         if(!same(existing,merged.plan))accept(merged.plan);
