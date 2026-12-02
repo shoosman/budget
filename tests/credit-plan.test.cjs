@@ -48,3 +48,19 @@ test('изменение оклада с февраля сохраняет ян�
   assert.deepEqual(feb.map(e=>e.amount),[2200,2500]);
   assert.equal(after[1].gain,700);
 });
+test('срез на дату до и после платежа, остаток с процентами и выбор кредитов',()=>{
+  const {balanceAt}=require('../credit-engine.js');
+  const p=fixture(), result=simulate(validate(p),'release',()=>0);
+  const a=balanceAt(result,'2031-01-14'),b=balanceAt(result,'2031-01-15');
+  assert.equal(a.debt,2000);assert.equal(a.future,2030);assert.equal(a.nextPayment.date,'2031-01-15');
+  assert.equal(b.debt,1000);assert.equal(b.start,2000);assert.equal(b.interest,20);
+  assert.equal(b.future,1010);assert.equal(b.futureInterest,10);assert.equal(b.cash,-40);
+  assert.equal(balanceAt(result,'2031-01-15','all').debt,2000);
+  assert.equal(balanceAt(result,'2031-02-28').future,0);
+  for(const actual of [0,500]){
+    p.facts['due:a:2031-01-15']=actual;
+    const c=balanceAt(simulate(validate(p),'release',()=>0),'2031-01-15','a');
+    assert.equal(c.debt,2000-Math.max(0,actual-20));
+    assert.equal(c.debt+c.futureInterest,c.future);
+  }
+});

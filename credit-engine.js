@@ -134,6 +134,34 @@ const CreditPlan = (() => {
     }
     return {months,totalInterest,loans};
   }
-  return {simulate,validate};
+  function balanceAt(result,date,group='ordinary'){
+    const selected=result.loans.filter(l=>group==='all' || (group==='ordinary'?!l.edu:group==='education'?l.edu:l.id===group));
+    const loans=new Set(selected.map(l=>l.id));
+    const month=date.slice(0,7);
+    const ledger=result.months.find(m=>m.m===month);
+    let debt=selected.reduce((sum,l)=>sum+l.opening,0), cash=ledger.startCash;
+    let principal=0, interest=0, futurePrincipal=0, futureInterest=0, nextPayment=null;
+    const after=new Map();
+    for(const period of result.months){
+      for(const event of period.events){
+        if(period===ledger && event.date<=date)cash=event.cash;
+        if(!loans.has(event.loan))continue;
+        if(event.date<=date){
+          debt-=event.principal;
+          if(period===ledger){principal+=event.principal;interest+=event.interest;}
+        }else{
+          futurePrincipal+=event.principal;futureInterest+=event.interest;
+          if(!nextPayment && event.amount>0)nextPayment=event;
+        }
+      }
+    }
+    let running=round(debt+principal);
+    for(const event of ledger.events)if(loans.has(event.loan)){
+      running=round(running-event.principal);after.set(event.id,running);
+    }
+    return {debt:round(debt),start:round(debt+principal),cash,principal:round(principal),interest:round(interest),
+      future:round(futurePrincipal+futureInterest),futureInterest:round(futureInterest),nextPayment,after,loans};
+  }
+  return {simulate,validate,balanceAt};
 })();
 if(typeof module!=='undefined')module.exports=CreditPlan;

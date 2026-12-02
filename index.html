@@ -851,6 +851,30 @@
 #salary-dialog{width:min(390px,94vw);margin:auto;padding:20px;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:var(--card)}
 #salary-dialog::backdrop{background:#10241db3}#salary-dialog label{display:grid;gap:4px;margin:12px 0}
 @media(max-width:600px){#credit-home{margin:8px 12px}.ch-grid{grid-template-columns:1fr}}
+
+#credit-panel .cp-overview{padding:clamp(12px,3vw,22px);border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.cp-scope{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}.cp-scope label{display:grid;gap:3px;font-size:.86rem}
+#cp-debt{display:block;color:var(--green);font-size:clamp(26px,5vw,40px);font-variant-numeric:tabular-nums}
+#cp-movement,#cp-upcoming{margin:.5em 0;font-size:.92rem}.cp-progress{height:6px;border-radius:4px;background:var(--line);margin:10px 0 16px}.cp-progress i{display:block;height:100%;border-radius:4px;background:var(--green)}
+#cp-totals>div,#cp-totals>div:first-child{background:var(--bg)}#cp-totals b{font-size:clamp(14px,2.4vw,19px)}
+#cp-list article.cp-day-end{border-bottom:2px solid var(--green)}
+#cp-trend button{display:grid;width:100%;grid-template-columns:1fr 1fr;align-items:center;text-align:left;margin:5px 0}
+#cp-trend b{text-align:right}#cp-trend i{grid-column:1/-1;background:var(--green);height:3px;border-radius:3px;margin-top:5px}
+#cp-calendar-note{margin-bottom:8px}#credit-panel #cp-outlook{margin:14px 0}
+
+.ch-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:14px 0}.ch-controls label{display:grid;gap:3px;font-size:.86rem}
+.ch-controls input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px;color:inherit;background:var(--card)}
+#ch-balance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#ch-balance>div{background:var(--bg);border-radius:12px;padding:12px}#ch-balance>div:first-child{background:var(--green-soft)}
+#ch-balance b,#ch-balance small{display:block}#ch-balance b{font-size:clamp(16px,2.4vw,25px);font-variant-numeric:tabular-nums;margin:4px 0}
+#ch-next-due{margin:12px 0;font-weight:600}#ch-content[hidden],#ch-empty[hidden],#ch-month[hidden]{display:none}
+@media(max-width:600px){#ch-balance{grid-template-columns:1fr 1fr}#ch-balance>div:first-child{grid-column:1/-1}.ch-controls label{min-width:0;flex:1}.ch-controls input,.ch-controls select{min-width:0;width:100%;box-sizing:border-box}#ch-balance>div{padding:9px}}
+
+#ch-days{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}#ch-days button{min-width:40px;min-height:40px;font-variant-numeric:tabular-nums}#ch-days button[aria-pressed=true]{background:var(--green);color:white}
+@media(max-width:600px){#cp-list details summary,#credit-panel button,#ch-open{min-height:40px}#cp-list form input{max-width:100%}}
+
+#credit-panel[data-mode=settings] #cp-calendar-view,#credit-panel[data-mode=calendar] #cp-config-view,#credit-panel[data-mode=calendar] #cp-sync-settings,#credit-panel[data-mode=calendar] #cp-transfer{display:none}
+#ch-sync-state{display:block;color:var(--muted);margin-top:5px}
 </style>
 </head>
 <body>
@@ -909,7 +933,7 @@
     <div class="dr-sec">
       <h4>Расчёты</h4>
       <button class="dr-item" id="dr-salary"><span>₽</span>Изменить оклад</button>
-      <button class="dr-item" id="dr-credit"><span>▤</span>Погашение кредитов</button>
+      <button class="dr-item" id="dr-credit"><span>⚙</span>Настройки кредитного плана</button>
       <button class="dr-item" id="dr-bonus"><span>₽</span>Расчёт премии 2026</button>
       <button class="dr-item" id="dr-bonus-universal"><span>₽</span>Расчёт премии</button>
     </div>
@@ -972,10 +996,13 @@
   <h2>Пока пусто</h2>
   <p>Если вы уже вели бюджет на другом устройстве — нажмите «☁ Синхронизация» внизу и вставьте свой токен: данные подтянутся сами.<br>Если начинаете с нуля — создайте первый месяц кнопкой ниже.</p>
 </div>
-<section id="credit-home" hidden aria-labelledby="ch-title">
+<section id="credit-home" aria-labelledby="ch-title">
   <header><h2 id="ch-title">Зарплата и кредиты</h2><select id="ch-month" aria-label="Обзор за месяц"></select></header>
-  <div class="ch-grid"><section><small>Зарплата на руки</small><strong id="ch-net"></strong><ul id="ch-pays"></ul></section><section><small>Обязательные платежи</small><strong id="ch-total"></strong><ul id="ch-dues"></ul></section></div>
-  <footer><span id="ch-extra"></span><button id="ch-open">Календарь погашения →</button></footer>
+  <div id="ch-empty"><p>Загрузите план с этого устройства или получите его с телефона.</p><button id="ch-setup">Подключить план</button></div>
+  <div id="ch-content" hidden><div class="ch-controls"><label>Остатки на конец дня<input id="ch-date" type="date"></label><label>Группа кредитов<select id="ch-group"><option value="all">Все кредиты</option><option value="ordinary">Обычные</option><option value="education">Образовательные</option></select></label></div>
+  <div id="ch-days" aria-label="Быстрый выбор дня"></div><div id="ch-balance"></div><p id="ch-next-due"></p>
+  <div class="ch-grid"><section><small>Зарплата за месяц на руки</small><strong id="ch-net"></strong><ul id="ch-pays"></ul></section><section><small>Обязательные платежи за месяц</small><strong id="ch-total"></strong><ul id="ch-dues"></ul></section></div>
+  <footer><span id="ch-extra"></span><button id="ch-open">Календарь погашения →</button></footer><small id="ch-sync-state" role="status"></small></div>
 </section>
 <div class="months" id="months"></div>
 
@@ -2728,7 +2755,7 @@ async function gh(url, opts){
 
 async function findOrCreateGist(){
   const list = await gh('/gists?per_page=100');
-  const found = list.find(g => g.files && g.files[GIST_FILE]);
+  const found = list.find(g => g.public===false && g.files && g.files[GIST_FILE]);
   if(found) return found.id;
   const created = await gh('/gists', {method:'POST', body: JSON.stringify({
     description: GIST_DESC,
@@ -2830,6 +2857,7 @@ async function syncNow(){
       cloudDirty = false;
     }
     setCloudStatus('☁ синхронизировано '+nowStr(), 'ok');
+    window.dispatchEvent(new Event('budget-cloud-ready'));
     return true;
   }catch(e){
     setCloudStatus('☁ ошибка синхронизации', 'err');
@@ -3036,22 +3064,32 @@ if('serviceWorker' in navigator && !window.Android){
 <p id="salary-log"></p><span id="salary-status" role="status"></span><footer><button type="button" id="salary-cancel">Закрыть</button><button>Сохранить</button></footer></form></dialog>
 <dialog id="credit-panel" aria-labelledby="cp-title">
   <header><div><small>Считалка / Планирование</small><h2 id="cp-title">Погашение кредитов</h2></div><button id="cp-close" aria-label="Закрыть раздел">Закрыть</button></header>
-  <div class="cp-tools"><label class="cp-import">Импорт плана<input id="cp-file" type="file" accept=".json,application/json"></label><button hidden id="cp-export">Скачать свой план</button></div>
-  <small>План и отметки хранятся на этом устройстве. Для переноса используйте файл плана.</small><p role="status" id="cp-status"></p>
+  <div id="cp-transfer" class="cp-tools"><label class="cp-import">Импорт плана<input id="cp-file" type="file" accept=".json,application/json"></label><button hidden id="cp-export">Скачать свой план</button></div>
+  <details id="cp-sync-settings"><summary>Синхронизация плана с телефоном</summary><p>План, оклады и отметки сохраняются в секретном GitHub Gist вашего бюджета. Обладатель ссылки на Gist сможет прочитать данные. Подключите тот же бюджет и включите синхронизацию плана на обоих устройствах.</p>
+  <button id="cp-sync" type="button">Синхронизировать план</button> <button id="cp-sync-off" type="button" hidden>Приостановить на этом устройстве</button><p id="cp-sync-state" role="status"></p><div id="cp-conflict" hidden><button data-choice="local">Использовать план этого устройства</button><button data-choice="remote">Использовать облачный план</button></div></details><p role="status" id="cp-status"></p>
   <div id="cp-body" hidden>
+    <div class="cp-tools"><button id="cp-mode" type="button">Открыть календарь</button></div><div id="cp-calendar-view">
     <div class="cp-tools"><button id="cp-prev" aria-label="Предыдущий месяц">←</button><select id="cp-month" aria-label="Месяц"></select><button id="cp-next" aria-label="Следующий месяц">→</button></div>
-    <div id="cp-totals"></div><p id="cp-release"></p>
-    <h3>Календарь</h3><div id="cp-list"></div>
-    <h3>Порядок погашения</h3><select id="cp-strategy" aria-label="Стратегия"><option value="release">Освободить обязательный платёж</option><option value="rate">Сначала максимальная ставка</option></select>
+    <section class="cp-overview" aria-label="Остаток долга">
+      <div class="cp-scope"><label>Кредиты<select id="cp-scope"><option value="ordinary">Обычные кредиты</option><option value="all">Все кредиты</option><option value="education">Образовательные</option></select></label><label>На конец дня<input id="cp-asof" type="date"></label></div>
+      <small id="cp-asof-label"></small><strong id="cp-debt"></strong><p id="cp-movement"></p>
+      <div class="cp-progress" aria-hidden="true"><i id="cp-progress"></i></div>
+      <div id="cp-totals"></div><p id="cp-upcoming"></p>
+    </section>
+    <details id="cp-outlook"><summary>Как будет меняться долг по месяцам</summary><div id="cp-trend"></div></details>
+    <p id="cp-release"></p>
+    <h3>Календарь месяца</h3><small id="cp-calendar-note"></small><div id="cp-list"></div>
+    </div><div id="cp-config-view"><h3>Порядок погашения</h3><select id="cp-strategy" aria-label="Стратегия"><option value="release">Освободить обязательный платёж</option><option value="rate">Сначала максимальная ставка</option></select>
     <p>Первое правило выбирает кредит, который высвободит больше ежемесячных рублей на рубль закрытия. Второе выбирает самую высокую ставку.</p><label><input id="cp-forecast" type="checkbox"> Для сравнения предположить, что прогноз зарплаты и премии исполнится</label><div id="cp-comparison"></div>
     <details><summary>Остатки и ставки</summary><ul id="cp-loans"></ul><small>Ставки в заполненном плане оценены по банковским графикам. При отклонениях проценты пересчитываются по дням и остатку с учётом процентной части соответствующего периода. Штрафы банка в расчёт не входят.</small></details>
     <details><summary>Настройки плана</summary><form id="cp-settings"><div id="cp-fields"></div><button>Сохранить настройки</button></form>
     <p>Зарплата разделена между 5-м и 20-м числом. База на руки рассчитана из оклада без повышения с учётом годовой шкалы НДФЛ. Прибавка определяется по выплатам из действующего оклада сверх базовой зарплаты на руки. Если банк зачислил другую сумму, её можно уточнить в календаре.</p>
     <p>Досрочный платёж назначен на последний день месяца после обязательных расходов. Лимит включает фиксированную сумму, долю платежей по уже закрытым обычным кредитам и прибавку по действующему окладу с учётом поправок по факту, а также полученную премию. Частичная досрочка сокращает срок. Высвобождение действует со следующего месяца.</p>
-    <p>Остаток по плану включает ожидаемые поступления и только внесённые расходы. Для строк бюджета без точного дня используются даты начала соответствующей части зарплатного цикла.</p></details>
+    <p>Остаток по плану включает ожидаемые поступления и только внесённые расходы. Для строк бюджета без точного дня используются даты начала соответствующей части зарплатного цикла.</p></details></div>
   </div>
 </dialog>
 <script src="credit-engine.js"></script>
+<script src="credit-sync.js"></script>
 <script src="credit-ui.js"></script>
 </body>
 </html>

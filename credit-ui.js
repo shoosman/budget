@@ -9,13 +9,36 @@
   const today=new Date();
   const currentMonth=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0');
   function load(){const raw=localStorage.getItem(key);plan=raw?CreditPlan.validate(JSON.parse(raw)):null;}
+  let homeDate,homeRun;
+  function homeBalance(){
+    const snapshot=CreditPlan.balanceAt(homeRun,homeDate,byId('ch-group').value);
+    const boxes=[['Основной долг',snapshot.debt,'На начало месяца '+money(snapshot.start)+' · уменьшился на '+money(snapshot.principal)],
+      ['Осталось выплатить',snapshot.future,'Включая проценты '+money(snapshot.futureInterest)],
+      ['Деньги по плану',snapshot.cash,'После всех операций до конца выбранного дня']];
+    byId('ch-balance').innerHTML=boxes.map(([k,v,n])=>'<div><small>'+k+'</small><b>'+money(v)+'</b><small>'+n+'</small></div>').join('');
+    const ledger=homeRun.months.find(m=>m.m===homeMonth);
+    const dates=[...new Set([homeMonth+'-01',...ledger.events.map(e=>e.date),byId('ch-date').max])].sort();
+    byId('ch-days').innerHTML=dates.map(d=>'<button type="button" data-day="'+d+'" aria-label="Остатки на '+dateLabel(d)+'" aria-pressed="'+(homeDate===d)+'">'+d.slice(-2)+'.'+d.slice(5,7)+'</button>').join('');
+    const next=snapshot.nextPayment;
+    byId('ch-next-due').textContent=next?'Дальше по плану: '+dateLabel(next.date)+' · '+next.label+' · '+money(next.amount):'Все платежи по выбранным кредитам завершены.';
+  }
+  byId('ch-days').onclick=e=>{
+    if(!e.target.dataset.day)return;homeDate=e.target.dataset.day;byId('ch-date').value=homeDate;homeBalance();
+  };
+  byId('ch-date').onchange=e=>{if(e.target.value && e.target.validity.valid){homeDate=e.target.value;homeBalance();}};
+  byId('ch-group').onchange=homeBalance;
+  byId('ch-setup').onclick=()=>byId('dr-credit').click();
   function home(result){
-    byId('credit-home').hidden=!plan;
+    byId('ch-content').hidden=!plan;byId('ch-month').hidden=!plan;byId('ch-empty').hidden=!!plan;
     if(!plan)return;
     const run=result??CreditPlan.simulate(plan,plan.config.strategy,bonusAnnualTax);
     const months=run.months, selected=homeMonth??currentMonth;
     const ledger=months.find(v=>v.m===selected)??(selected<months[0].m?months[0]:months.at(-1));
-    homeMonth=ledger.m;
+    homeMonth=ledger.m;homeRun=run;
+    const last=new Date(Date.UTC(+homeMonth.slice(0,4),+homeMonth.slice(5),0)).toISOString().slice(0,10);
+    if(!homeDate?.startsWith(homeMonth))homeDate=homeMonth===currentMonth?homeMonth+'-'+String(today.getDate()).padStart(2,'0'):last;
+    const picker=byId('ch-date');picker.min=homeMonth+'-01';picker.max=last;picker.value=homeDate;
+    homeBalance();
     const selector=byId('ch-month');
     selector.innerHTML=months.map(v=>'<option value="'+v.m+'">'+monthName(v.m)+'</option>').join('');
     selector.value=ledger.m;
@@ -28,7 +51,7 @@
     byId('ch-extra').textContent='Досрочно за месяц '+money(sum(ledger.events.filter(e=>e.id.startsWith('extra:')),'amount'));
   }
   byId('ch-month').onchange=e=>{homeMonth=e.target.value;home();};
-  byId('ch-open').onclick=()=>{month=homeMonth;byId('dr-credit').click();};
+  byId('ch-open').onclick=()=>{month=homeMonth;asOf=homeDate;scope=byId('ch-group').value;openPlan(false);};
   // Calendar rows carry stable event IDs. Older ordinary budget entries stay untouched.
   const isPlanEvent=e=>e.loan || e.id.startsWith('salary:') || e.id.startsWith('bonus:');
   function rowFor(e,old){
@@ -121,24 +144,34 @@
     }catch(err){byId('salary-status').textContent=err.message;}
   };
   function message(s){get('cp-status').textContent=s;}
-  function save(candidate){
+  function save(candidate,replace=false){
     CreditPlan.validate(candidate);
-    localStorage.setItem(key,JSON.stringify(candidate));plan=candidate;
+    localStorage.setItem(key,JSON.stringify(candidate));plan=candidate;planSync.saveLocal(candidate,replace);
   }
-  document.querySelector('#dr-credit').onclick=()=>{
+  function setMode(settings){
+    panel.dataset.mode=settings?'settings':'calendar';
+    get('cp-title').textContent=settings?'Настройки кредитного плана':'Календарь погашения';
+    get('cp-mode').textContent=settings?'Открыть календарь':'Настройки плана';
+    get('cp-sync-settings').open=settings;
+  }
+  get('cp-mode').onclick=()=>setMode(panel.dataset.mode!=='settings');
+  function openPlan(settings){
     closeDrawer();panel.showModal();
     try{
       load();
       render();
+      setMode(settings||!plan);
+      if(settings && plan)get('cp-settings').parentElement.open=true;
     }catch{message('Не удалось прочитать локальный план. Импортируйте его сохранённую копию.');}
   };
+  byId('dr-credit').onclick=()=>openPlan(true);
   get('cp-close').onclick=()=>panel.close();
   get('cp-file').onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
     try{
       const candidate=CreditPlan.validate(JSON.parse(await f.text()));
       if(plan && !confirm('Заменить текущий кредитный план вместе с его отметками факта?'))return;
-      save(candidate);month=plan.config.start;render();message('План сохранён на этом устройстве.');
+      save(candidate,true);month=plan.config.start;render();message('План сохранён на этом устройстве.');
     }catch(err){message('Импорт не выполнен. '+err.message);}
     finally{e.target.value='';}
   };
@@ -148,6 +181,49 @@
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   const labels={cash:'На руках на начало плана, ₽',share:'Доля выплаты 5-го, %',raisePct:'Прогноз повышения, %',extra:'Досрочно ежемесячно, ₽',roll:'От высвобожденных платежей, %',bonus:'Прогноз премии на руки, ₽',bonusDate:'Дата премии'};
+  let view,asOf,scope='ordinary';
+  const dateLabel=d=>d.split('-').reverse().join('.');
+  function refreshOverview(){
+    const snapshot=CreditPlan.balanceAt(view,asOf,scope);
+    const fmtDate=dateLabel(asOf);
+    get('cp-asof-label').textContent='Основной долг по плану на '+fmtDate;
+    get('cp-debt').textContent=money(snapshot.debt);
+    get('cp-movement').textContent='На начало месяца '+money(snapshot.start)+' · погашено основного долга '+money(snapshot.principal);
+    const opening=view.loans.filter(l=>snapshot.loans.has(l.id)).reduce((s,l)=>s+l.opening,0);
+    const progress=opening?Math.max(0,Math.min(100,(opening-snapshot.debt)*100/opening)):100;
+    get('cp-progress').style.width=progress+'%';
+    const cards=[
+      ['Осталось выплатить по плану',snapshot.future,'Основной долг и будущие выплаты процентов'],
+      ['Из них проценты',snapshot.futureInterest,'До закрытия выбранных кредитов'],
+      ['Деньги на конец дня',snapshot.cash,'По всем доходам и расходам плана'],
+      ['Уплачено процентов с начала месяца',snapshot.interest,'По выбранным кредитам с учётом плана и факта']
+    ];
+    get('cp-totals').innerHTML=cards.map(([label,value,note])=>'<div><small>'+label+'</small><b>'+money(value)+'</b><small>'+note+'</small></div>').join('');
+    const next=snapshot.nextPayment;
+    get('cp-upcoming').textContent=next?'Следующий платёж: '+dateLabel(next.date)+' · '+next.label+' · '+money(next.amount):'Впереди платежей по выбранным кредитам нет.';
+    const index=view.months.findIndex(v=>v.m===month);
+    get('cp-trend').innerHTML=view.months.slice(index,index+6).map(m=>{
+      const end=m.balances.filter(b=>snapshot.loans.has(b.id)).reduce((s,b)=>s+b.balance,0);
+      const width=opening?Math.min(100,100*end/opening):0;
+      return '<button type="button" data-month="'+m.m+'"><span>'+monthName(m.m)+'</span><b>'+money(end)+'</b><i style="width:'+width+'%"></i></button>';
+    }).join('');
+    get('cp-calendar-note').textContent='Все операции за месяц. Строка «После платежа» показывает основной долг по выбранной группе.';
+    for(const row of get('cp-list').querySelectorAll('article')){
+      const e=visible[Number(row.dataset.index)];
+      row.classList.toggle('cp-day-end',e.date===asOf && visible[Number(row.dataset.index)+1]?.date!==asOf);
+      const note=row.querySelector('.cp-after');
+      if(note)note.textContent=snapshot.after.has(e.id)?'После платежа: '+money(snapshot.after.get(e.id)):'';
+    }
+  }
+  get('cp-asof').onchange=e=>{
+    if(!e.target.value || !e.target.validity.valid)return;
+    asOf=e.target.value;refreshOverview();
+  };
+  get('cp-scope').onchange=e=>{scope=e.target.value;refreshOverview();};
+  get('cp-trend').onclick=e=>{
+    const button=e.target.closest('button[data-month]');if(!button)return;
+    month=button.dataset.month;asOf=null;render();
+  };
   function render(){
     get('cp-body').hidden=!plan;get('cp-export').hidden=!plan;
     if(!plan)return;
@@ -159,13 +235,20 @@
     get('cp-month').innerHTML=selected.months.map(v=>'<option value="'+v.m+'">'+monthName(v.m)+'</option>').join('');
     get('cp-month').value=ledger.m;get('cp-strategy').value=c.strategy;
     get('cp-prev').disabled=ledger===selected.months[0];get('cp-next').disabled=ledger===selected.months.at(-1);
-    const confirmed=selected.months.filter(v=>v.m<=ledger.m).flatMap(v=>v.events).reduce((s,e)=>s+(e.actual??0)*e.sign,c.cash);
-    get('cp-totals').innerHTML=[['Остаток по плану',ledger.cash],['По введённому факту',confirmed],['Обычный долг на конец месяца',ledger.ordinary],['Прибавка на досрочное',ledger.gain]].map(([k,v])=>'<div><small>'+k+'</small><b>'+money(v)+'</b></div>').join('');
+    view=selected;
+    const last=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).toISOString().slice(0,10);
+    if(!asOf || !asOf.startsWith(month))asOf=month===currentMonth?month+'-'+String(today.getDate()).padStart(2,'0'):last;
+    const picker=get('cp-asof');picker.min=month+'-01';picker.max=last;picker.value=asOf;
+    const groups=[['ordinary','Обычные кредиты'],['education','Образовательные'],['all','Все кредиты'],...selected.loans.map(l=>[l.id,l.name])];
+    if(!groups.some(([id])=>id===scope))scope='ordinary';
+    get('cp-scope').innerHTML=groups.map(([id,label])=>'<option value="'+esc(id)+'">'+esc(label)+'</option>').join('');
+    get('cp-scope').value=scope;
     get('cp-list').innerHTML=visible.map((e,i)=>{
       const state=e.actual===null?'План':e.actual===0?'Пропущено':e.actual<e.planned?'Частично':'Факт';
       const detail=e.loan?'Проценты '+money(e.interest)+' · тело '+money(e.principal)+' · долг '+money(e.balance)+(e.arrears?' · недоплата '+money(e.arrears):'')+(e.unapplied?' · сверх долга '+money(e.unapplied):''):e.base!==undefined?'База на руки '+money(e.base):'';
-      return '<article><time>'+e.date.slice(-2)+'.'+e.date.slice(5,7)+'</time><div><strong>'+esc(e.label)+'</strong><small>'+detail+'</small></div><div class="cp-amt"><b>'+(e.sign>0?'+':'−')+money(e.amount)+'</b><small>'+state+(e.actual!==null?' · план '+money(e.planned):'')+' · останется '+money(e.cash)+'</small></div><details><summary>Ввести факт</summary><form data-i="'+i+'"><label>Факт, ₽ <input name="actual" aria-label="Сумма по факту" type="number" step=".01" min="0" required value="'+(e.actual??e.planned)+'"></label><button>Сохранить</button><button type="button" data-do="full">По плану</button><button type="button" data-do="skip">Пропущено</button><button type="button" data-do="reset">Снять факт</button></form></details></article>';
+      return '<article data-index="'+i+'"><time>'+e.date.slice(-2)+'.'+e.date.slice(5,7)+'</time><div><strong>'+esc(e.label)+'</strong><small>'+detail+'</small></div><div class="cp-amt"><b>'+(e.sign>0?'+':'−')+money(e.amount)+'</b><small>'+state+(e.actual!==null?' · план '+money(e.planned):'')+' · деньги '+money(e.cash)+'</small><small class="cp-after"></small></div><details><summary>Ввести факт</summary><form data-i="'+i+'"><label>Факт, ₽ <input name="actual" aria-label="Сумма по факту" type="number" step=".01" min="0" required value="'+(e.actual??e.planned)+'"></label><button>Сохранить</button><button type="button" data-do="full">По плану</button><button type="button" data-do="skip">Пропущено</button><button type="button" data-do="reset">Снять факт</button></form></details></article>';
     }).join('');
+    refreshOverview();
     get('cp-release').textContent='Высвобождено в месяц '+money(ledger.released)+' · лимит досрочного на конец месяца '+money(ledger.budget);
     const names={release:'Освободить платёж',rate:'Максимальная ставка'};
     const comparison=get('cp-forecast').checked ? Object.fromEntries(Object.keys(names).map(k=>[k,CreditPlan.simulate(plan,k,bonusAnnualTax,true)])) : results;
@@ -196,6 +279,14 @@
   get('cp-forecast').onchange=render;
   get('cp-month').onchange=e=>{month=e.target.value;render();};
   for(const [id,delta] of [['cp-prev',-1],['cp-next',1]])get(id).onclick=()=>{const sel=get('cp-month');sel.selectedIndex+=delta;month=sel.value;render();};
+  const planSync=CreditSync.connect({
+    getPlan:()=>plan,
+    accept(candidate){localStorage.setItem(key,JSON.stringify(candidate));plan=candidate;home();updateMonths(currentMonth);if(panel.open)render();},
+    status(text,conflict=false){byId('ch-sync-state').textContent=text;get('cp-sync-off').hidden=!planSync.enabled();get('cp-sync-state').textContent=text;get('cp-conflict').hidden=!conflict;}
+  });
+  get('cp-sync').onclick=()=>planSync.enable();
+  get('cp-sync-off').onclick=()=>planSync.pause();
+  get('cp-conflict').onclick=e=>{if(e.target.dataset.choice)planSync.enable(e.target.dataset.choice);};
   try{load();home();}catch(err){message(err.message);}
   window.addEventListener('storage',e=>{if(e.key===key){load();home();if(panel.open)render();}});
 })();

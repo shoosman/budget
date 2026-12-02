@@ -1,11 +1,12 @@
 /* Service worker: офлайн-кэш приложения.
    ВАЖНО: при каждой загрузке новой версии index.html на GitHub меняйте номер VERSION —
    иначе телефон и компьютер будут показывать старую версию из кэша. */
-const VERSION = 'schitalka-credit-v2';
+const VERSION = 'schitalka-credit-v3';
 const APP_FILES = [
   './',
   './index.html',
   './credit-engine.js',
+  './credit-sync.js',
   './credit-ui.js',
   './manifest.webmanifest',
   './icon-192.png',
