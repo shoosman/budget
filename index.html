@@ -875,6 +875,7 @@
 
 #credit-panel[data-mode=settings] #cp-calendar-view,#credit-panel[data-mode=calendar] #cp-config-view,#credit-panel[data-mode=calendar] #cp-sync-settings,#credit-panel[data-mode=calendar] #cp-transfer{display:none}
 #ch-sync-state{display:block;color:var(--muted);margin-top:5px}
+.ch-month-nav{display:flex;align-items:center;gap:4px}.ch-month-nav button{min-width:40px;min-height:40px}.ch-month-nav select{max-width:60vw}
 </style>
 </head>
 <body>
@@ -911,24 +912,10 @@
     <button class="dr-close" id="dr-close" aria-label="Закрыть">✕</button>
   </div>
   <div class="dr-scroll">
-    <div class="dr-sec">
-      <h4>Месяцы</h4>
-      <div id="dr-months"></div>
-    </div>
-    <div class="dr-sec" id="dr-archive-sec" style="display:none">
-      <h4>Архив</h4>
-      <div id="dr-archive"></div>
-    </div>
     <div class="dr-sec" id="dr-voice-sec" style="display:none">
       <h4>Голос</h4>
       <button class="dr-item" id="dr-voice"><span>🎤</span>Сказать команду</button>
-      <div class="dr-ver">«потратил 500 на такси», «оплатил кредит 4», «получил зарплату», «добавь коммуналку 5000 в ноябре», «создай месяц ноябрь»</div>
-    </div>
-    <div class="dr-sec">
-      <h4>Новый месяц</h4>
-      <button class="dr-item" data-click="add-rec"><span>★</span>Только постоянные платежи</button>
-      <button class="dr-item" data-click="add-dup"><span>⎘</span>Полная копия последнего</button>
-      <button class="dr-item" data-click="add-empty"><span>＋</span>Пустой</button>
+      <div class="dr-ver">«потратил 500 на такси», «оплатил кредит 4», «получил зарплату», «добавь коммуналку 5000 в ноябре»</div>
     </div>
     <div class="dr-sec">
       <h4>Расчёты</h4>
@@ -940,7 +927,6 @@
     <div class="dr-sec">
       <h4>Вид</h4>
       <label class="dr-item dr-switch"><span>◐</span>Скрыть оплаченные<input type="checkbox" id="dr-hide-done"></label>
-      <button class="dr-item" id="dr-collapse"><span>▸</span>Свернуть все, кроме текущего</button>
     </div>
     <div class="dr-sec">
       <h4>Данные</h4>
@@ -994,11 +980,11 @@
 </div>
 <div class="empty" id="empty-state" style="display:none">
   <h2>Пока пусто</h2>
-  <p>Если вы уже вели бюджет на другом устройстве — нажмите «☁ Синхронизация» внизу и вставьте свой токен: данные подтянутся сами.<br>Если начинаете с нуля — создайте первый месяц кнопкой ниже.</p>
+  <p>Если вы уже вели бюджет на другом устройстве — нажмите «☁ Синхронизация» внизу и вставьте свой токен: данные подтянутся сами.<br>Если начинаете с нуля — выберите месяц в блоке «Зарплата и кредиты».</p>
 </div>
 <section id="credit-home" aria-labelledby="ch-title">
-  <header><h2 id="ch-title">Зарплата и кредиты</h2><select id="ch-month" aria-label="Обзор за месяц"></select></header>
-  <div id="ch-empty"><p>Загрузите план с этого устройства или получите его с телефона.</p><button id="ch-setup">Подключить план</button></div>
+  <header><h2 id="ch-title">Зарплата и кредиты</h2><div class="ch-month-nav"><button id="ch-prev" aria-label="Предыдущий месяц">←</button><select id="ch-month" aria-label="Месяц бюджета"></select><button id="ch-next" aria-label="Следующий месяц">→</button></div></header>
+  <div id="ch-empty"><p id="ch-empty-message">Загрузите план с этого устройства или получите его с телефона.</p><button id="ch-setup">Подключить план</button></div>
   <div id="ch-content" hidden><div class="ch-controls"><label>Остатки на конец дня<input id="ch-date" type="date"></label><label>Группа кредитов<select id="ch-group"><option value="all">Все кредиты</option><option value="ordinary">Обычные</option><option value="education">Образовательные</option></select></label></div>
   <div id="ch-days" aria-label="Быстрый выбор дня"></div><div id="ch-balance"></div><p id="ch-next-due"></p>
   <div class="ch-grid"><section><small>Зарплата за месяц на руки</small><strong id="ch-net"></strong><ul id="ch-pays"></ul></section><section><small>Обязательные платежи за месяц</small><strong id="ch-total"></strong><ul id="ch-dues"></ul></section></div>
@@ -1006,14 +992,9 @@
 </section>
 <div class="months" id="months"></div>
 
-<div class="add-month">
-  <button class="month-btn" id="add-rec">+ месяц (только постоянные ★)</button>
-  <button class="month-btn" id="add-dup">+ месяц (полная копия)</button>
-  <button class="month-btn" id="add-empty">+ месяц (пустой)</button>
-</div>
 
 <div class="footbar">
-  <p class="hint">Клик по стрелке слева от названия месяца сворачивает его — итоги останутся видны в шапке месяца. Строки можно перетаскивать за «⋮» — внутри списка и между половинами месяца. Через ✎ у строки: комментарий, пометка ★ «постоянный» и частичная оплата. «↶ отменить» (или Ctrl+Z) возвращает последнее действие — удаление, перетаскивание, правку. «Копия предыдущего» переносит все статьи и комментарии, но снимает галочки. Изменения сохраняются автоматически; «☁ Синхронизация» связывает телефон и компьютер через ваш GitHub.</p>
+  <p class="hint">Клик по стрелке слева от названия месяца сворачивает его — итоги останутся видны в шапке месяца. Строки можно перетаскивать за «⋮» — внутри списка и между половинами месяца. Через ✎ у строки: комментарий, пометка ★ «постоянный» и частичная оплата. «↶ отменить» (или Ctrl+Z) возвращает последнее действие — удаление, перетаскивание, правку. Изменения сохраняются автоматически; «☁ Синхронизация» связывает телефон и компьютер через ваш GitHub.</p>
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <span class="cloud-status" id="cloud-status"></span>
     <span class="save-note" id="save-note"></span>
@@ -1171,6 +1152,7 @@ document.addEventListener('keydown', (e)=>{
 let saveTimer = null;
 /* silent=true — не считать за действие (сворачивание месяца) */
 function scheduleSave(silent){
+  commitMonthEdit();
   if(!silent) pushUndo();
   state.updatedAt = Date.now();
   clearTimeout(saveTimer);
@@ -1178,6 +1160,7 @@ function scheduleSave(silent){
   scheduleCloudPush();
 }
 async function saveNow(skipCloud){
+  if(!skipCloud)commitMonthEdit();
   if(!skipCloud){ pushUndo(); state.updatedAt = Date.now(); }
   const json = JSON.stringify(state);
   lastSnapshot = snap();
@@ -1232,22 +1215,6 @@ function parseAmount(s){
   const n = parseFloat(String(s).replace(/\s|\u00A0/g,'').replace(',', '.'));
   return isNaN(n) ? 0 : n;
 }
-function nextMonthTitle(title){
-  const m = String(title||'');
-  for(let i=0;i<12;i++){
-    if(m.toLowerCase().includes(MONTH_NAMES[i].toLowerCase())){
-      const next = MONTH_NAMES[(i+1)%12];
-      const yearMatch = m.match(/(20\d\d)/);
-      if(yearMatch){
-        let y = parseInt(yearMatch[1],10);
-        if(i===11) y++;
-        return next + ' ' + y;
-      }
-      return next;
-    }
-  }
-  return 'Новый месяц';
-}
 /* сколько фактически оплачено/получено по строке: галочка = вся сумма, иначе частичная оплата */
 function itemPaid(it){ return it.done ? it.amount : Math.min(it.amount, it.paid||0); }
 function isCredit(it){ return /^\s*кредит/i.test(it.name||''); }
@@ -1262,28 +1229,55 @@ function periodTotals(p){
 }
 
 /* ---------- totals ---------- */
-/* месяц для верхней панели: ищем по названию текущий календарный месяц,
-   при совпадении нескольких — с текущим годом; если не нашли — последний в списке */
-function currentMonthObj(){
-  const now = new Date();
-  const name = MONTH_NAMES[now.getMonth()].toLowerCase();
-  const year = String(now.getFullYear());
-  let byBoth=null, byName=null;
-  for(const m of state.months){
-    const t=(m.title||'').toLowerCase();
-    if(t.includes(name)){
-      if(!byName) byName = m;
-      if(!byBoth && (m.title||'').includes(year)) byBoth = m;
-    }
+const calendarKey = d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const keyOfIndex = i=>Math.floor(i/12)+'-'+String(i%12+1).padStart(2,'0');
+let activeMonth=calendarKey(new Date()), preview=null;
+try{activeMonth=sessionStorage.getItem('budget-view-month')||activeMonth;}catch{}
+function monthRecords(){
+  const records=new Map();
+  for(const [mo,idx] of monthAbsIndices()){
+    let key=idx==null?'record:'+mo.id:keyOfIndex(idx);
+    if(records.has(key))key='record:'+mo.id;
+    records.set(key,mo);
   }
-  return byBoth || byName || state.months[state.months.length-1] || null;
+  return records;
 }
-
+function currentMonthObj(){return monthRecords().get(activeMonth) || preview?.mo || null;}
+function newBudgetMonth(key){
+  const idx=+key.slice(5)-1;
+  const earlier=[...monthRecords()].filter(([k])=>/^20/.test(k) && k<key).sort(([a],[b])=>a.localeCompare(b)).at(-1)?.[1];
+  const pattern=earlier?.periods ?? [
+    {title:'Первая половина',sub:'до 20 числа',incomes:[],expenses:[]},
+    {title:'Вторая половина',sub:'с 20 числа',incomes:[],expenses:[]}
+  ];
+  const recurring=items=>items.filter(i=>i.recurring && !i.planEvent).map(cloneItem);
+  const mo={id:nid('m'),budgetMonth:key,title:MONTH_NAMES[idx]+' '+key.slice(0,4),collapsed:false,
+    periods:pattern.map(p=>({id:nid('p'),title:p.title,sub:p.sub,incomes:recurring(p.incomes),expenses:recurring(p.expenses)}))};
+  window.creditBudget?.prepare(mo,key);
+  return mo;
+}
+// A projected month becomes a budget record only after its first edit.
+function commitMonthEdit(){
+  if(!preview || preview.state!==state || JSON.stringify(preview.mo)===preview.original)return;
+  const rows=monthRecords();
+  if(!rows.has(preview.key)){
+    // Pin inferred years before inserting into a legacy budget with yearless titles.
+    for(const [key,mo] of rows)if(/^20/.test(key) && !mo.budgetMonth)mo.budgetMonth=key;
+    const pos=state.months.findIndex(m=>m.budgetMonth>preview.key);
+    state.months.splice(pos<0?state.months.length:pos,0,preview.mo);
+  }
+  preview=null;
+}
+function selectBudgetMonth(key){
+  commitMonthEdit();activeMonth=key;preview=null;
+  try{sessionStorage.setItem('budget-view-month',key);}catch{}
+  renderAll();
+}
 function recalc(){
   const cur = currentMonthObj();
-  const curIdx = cur ? state.months.indexOf(cur) : 0;
+
   let cInc=0,cGot=0,cExp=0,cPaid=0,included=0;
-  state.months.forEach((mo, moIdx)=>{
+  (cur?[cur]:[]).forEach(mo=>{
     let mi=0,mig=0,me=0,mep=0,mce=0,mcep=0;
     const tags = {'гашен':{sum:0,paid:0}, 'кредиты':{sum:0,paid:0}};
     for(const p of mo.periods){
@@ -1309,7 +1303,7 @@ function recalc(){
       }
     }
     /* в шапку идут текущий календарный месяц и все, что после него в списке */
-    if(moIdx >= curIdx){ cInc+=mi; cGot+=mig; cExp+=me; cPaid+=mep; included++; }
+    { cInc+=mi; cGot+=mig; cExp+=me; cPaid+=mep; included++; }
     const mel = id => document.getElementById(id+'-'+mo.id);
     if(mel('ms-cash')){
       const cash = mig-mep;
@@ -1735,7 +1729,7 @@ function buildMonth(mo, readonly){
   chev.className='chev'; chev.textContent='▼';
   chev.title='Свернуть / развернуть';
   chev.addEventListener('click', ()=>{
-    mo.collapsed = !mo.collapsed;
+    mo.collapsed = !box.classList.contains('collapsed');
     box.classList.toggle('collapsed', mo.collapsed);
     scheduleSave(true);
   });
@@ -1821,8 +1815,16 @@ function renderAll(){
   holder.innerHTML='';
   const bar = document.getElementById('archive-bar');
   const arch = archivedSet();
-  const viewing = viewArchiveId ? state.months.find(m=>m.id===viewArchiveId) : null;
-  if(viewArchiveId && !viewing) viewArchiveId = null;
+  commitMonthEdit();
+  const records=monthRecords();
+  if(!records.has(activeMonth) && !/^20\d\d-(0[1-9]|1[0-2])$/.test(activeMonth))activeMonth=calendarKey(new Date());
+  if(records.has(activeMonth))preview=null;
+  else if(preview?.key!==activeMonth || preview.state!==state){
+    const mo=newBudgetMonth(activeMonth);preview={key:activeMonth,mo,state,original:JSON.stringify(mo)};
+  }
+  const selected=currentMonthObj();
+  const viewing=selected && arch.has(selected) ? selected:null;
+  viewArchiveId=viewing?.id??null;
   if(viewing){
     bar.style.display = '';
     document.getElementById('ab-title').textContent = viewing.title;
@@ -1832,65 +1834,16 @@ function renderAll(){
     holder.append(buildMonth(viewing, true));
   } else {
     bar.style.display = 'none';
-    const visible = state.months.filter(m=>!arch.has(m));
+    const visible = selected?[selected]:[];
     document.getElementById('empty-state').style.display = visible.length ? 'none' : '';
-    visible.forEach(mo=>holder.append(buildMonth(mo)));
+    visible.forEach(mo=>{const el=buildMonth(mo);el.classList.remove('collapsed');holder.append(el);});
   }
   recalc();
+  window.creditBudget?.refresh();
 }
 
 /* ---------- adding months ---------- */
-function collapseAll(){
-  state.months.forEach(m=>m.collapsed=true);
-}
-function addEmptyMonth(){
-  collapseAll();
-  const last = state.months[state.months.length-1];
-  state.months.push({
-    id:nid('m'), title: last ? nextMonthTitle(last.title) : 'Новый месяц', collapsed:false,
-    periods:[
-      {id:nid('p'), title:'Первая половина', sub:'до 20 числа', incomes:[], expenses:[]},
-      {id:nid('p'), title:'Вторая половина', sub:'с 20 числа', incomes:[], expenses:[]},
-    ]
-  });
-  renderAll(); saveNow();
-  document.getElementById('months').lastElementChild.scrollIntoView({behavior:'smooth'});
-}
 function cloneItem(i){ return {id:nid(), name:i.name, amount:i.amount, done:false, paid:0, recurring:!!i.recurring, comment:i.comment||'', ...(i.planEvent?{planEvent:i.planEvent}:{})}; }
-function createMonthFrom(last, filter){
-  collapseAll();
-  const copy = {
-    id:nid('m'), title: nextMonthTitle(last.title), collapsed:false,
-    periods: last.periods.map(p=>({
-      id:nid('p'), title:p.title, sub:p.sub,
-      incomes: p.incomes.filter(filter).map(cloneItem),
-      expenses: p.expenses.filter(filter).map(cloneItem),
-    }))
-  };
-  window.creditBudget?.prepare(copy,last);
-  state.months.push(copy);
-  renderAll(); saveNow();
-  document.getElementById('months').lastElementChild.scrollIntoView({behavior:'smooth'});
-}
-function duplicateLastMonth(){
-  const last = state.months[state.months.length-1];
-  if(!last){ addEmptyMonth(); return; }
-  createMonthFrom(last, ()=>true);
-}
-function recurringMonth(){
-  const last = state.months[state.months.length-1];
-  if(!last){ addEmptyMonth(); return; }
-  const hasRec = last.periods.some(p=>p.incomes.concat(p.expenses).some(i=>i.recurring));
-  if(!hasRec){
-    alert('В месяце «'+last.title+'» нет ни одной статьи с пометкой ★. Откройте ✎ у кредитов, зарплаты и других постоянных платежей и включите «постоянный».');
-    return;
-  }
-  createMonthFrom(last, i=>!!i.recurring);
-}
-document.getElementById('add-empty').addEventListener('click', addEmptyMonth);
-document.getElementById('add-dup').addEventListener('click', duplicateLastMonth);
-document.getElementById('add-rec').addEventListener('click', recurringMonth);
-
 /* ---------- быстрое добавление ---------- */
 function currentPeriodOf(mo){
   if(!mo || !mo.periods.length) return null;
@@ -1900,11 +1853,12 @@ function currentPeriodOf(mo){
 function quickAdd(){
   const kind = document.getElementById('q-kind').value;
   const nameEl = document.getElementById('q-name'), amtEl = document.getElementById('q-amount');
+  if(document.querySelector('.month.readonly')){flashSaved('Сначала разрешите правку архива',true);return;}
   const nm = nameEl.value.trim(), am = parseAmount(amtEl.value);
   if(!nm && !am){ nameEl.focus(); return; }
   const mo = currentMonthObj();
   const per = currentPeriodOf(mo);
-  if(!per){ alert('Нет месяца, куда добавить. Создайте месяц кнопкой внизу.'); return; }
+  if(!per)return;
   const list = kind==='income' ? per.incomes : per.expenses;
   list.push({id:nid(), name:nm, amount:am, done:document.getElementById('q-done').checked, paid:0, recurring:false, comment:''});
   renderAll(); scheduleSave();
@@ -2074,6 +2028,8 @@ function monthAbsIndices(){
   const res = new Map(); let next = null;
   for(let i = state.months.length-1; i >= 0; i--){
     const mo = state.months[i];
+    const pinned=mo.budgetMonth||mo.planMonth;
+    if(pinned && /^20\d\d-(0[1-9]|1[0-2])$/.test(pinned)){next=+pinned.slice(0,4)*12+(+pinned.slice(5))-1;res.set(mo,next);continue;}
     const mm = vpFindMonth(mo.title||'');
     if(!mm){ res.set(mo, null); continue; }
     const y = ((mo.title||'').match(/(20\d\d)/)||[])[1];
@@ -2091,14 +2047,8 @@ function archivedSet(){
   map.forEach((idx, mo)=>{ if(idx != null && idx < N-1) set.add(mo); });
   return set;
 }
-function openArchive(mo){
-  viewArchiveId = mo.id;
-  renderAll();
-  window.scrollTo({top:0});
-}
 function closeArchive(){
-  viewArchiveId = null;
-  renderAll();
+  selectBudgetMonth(calendarKey(new Date()));
   window.scrollTo({top:0});
 }
 document.getElementById('ab-back').addEventListener('click', closeArchive);
@@ -2124,44 +2074,13 @@ function vpMatchItem(itemName, query){
     return it.some(x=>x.startsWith(st));
   });
 }
-function vpTargetMonth(monthIndex){
-  if(monthIndex == null) return {mo: currentMonthObj()};
-  const now = new Date(), N = now.getFullYear()*12 + now.getMonth();
-  const map = monthAbsIndices();
-  let best = null, bestD = 1e9;
-  map.forEach((idx, mo)=>{
-    if(idx == null || ((idx % 12)+12)%12 !== monthIndex) return;
-    const d = Math.abs(idx - N) + (idx < N-1 ? 100 : 0);
-    if(d < bestD){ bestD = d; best = mo; }
-  });
-  if(best) return {mo: best};
-  /* такого месяца нет — создаём, если он идёт после последнего */
-  const last = state.months[state.months.length-1];
-  const lastIdx = last ? map.get(last) : null;
-  let newIdx = lastIdx != null ? lastIdx + ((monthIndex - (lastIdx%12) + 12) % 12 || 12) : null;
-  if(lastIdx != null && newIdx - lastIdx > 6) return {error: 'Месяца «'+MONTH_NAMES[monthIndex]+'» нет в списке'};
-  const mo = vpCreateMonth(MONTH_NAMES[monthIndex], 'recurring');
-  return {mo, created: true};
-}
-function vpCreateMonth(title, mode){
-  const last = state.months[state.months.length-1];
-  let filter = ()=>false;
-  if(last && mode === 'copy') filter = ()=>true;
-  if(last && mode === 'recurring'){
-    const hasRec = last.periods.some(p=>p.incomes.concat(p.expenses).some(i=>i.recurring));
-    /* постоянных ★ не отмечено — копируем весь прошлый месяц, галочки снимаются */
-    filter = hasRec ? (i=>!!i.recurring) : (()=>true);
-    if(!hasRec) mode = 'copy-fallback';
-  }
-  state.months.forEach(m=>m.collapsed = true);
-  const mo = {
-    id:nid('m'), title, collapsed:false,
-    periods: (last ? last.periods : [{title:'Первая половина',sub:'до 20 числа',incomes:[],expenses:[]},{title:'Вторая половина',sub:'с 20 числа',incomes:[],expenses:[]}])
-      .map(p=>({ id:nid('p'), title:p.title, sub:p.sub, incomes:p.incomes.filter(filter).map(cloneItem), expenses:p.expenses.filter(filter).map(cloneItem) }))
-  };
-  if(mode!=='empty') window.creditBudget?.prepare(mo,last);
-  state.months.push(mo);
-  return mo;
+function voiceMonthKey(monthIndex){
+  const key=/^20/.test(activeMonth)?activeMonth:calendarKey(new Date());
+  const index=Number(key.slice(0,4))*12+Number(key.slice(5))-1;
+  if(monthIndex==null)return keyOfIndex(index+1);
+  const known=[...monthRecords().keys()].filter(k=>/^20/.test(k) && +k.slice(5)===monthIndex+1);
+  const distance=k=>Math.abs(+k.slice(0,4)*12+monthIndex-index);
+  return known.sort((a,b)=>distance(a)-distance(b))[0]??keyOfIndex(index+(monthIndex-index%12+12)%12);
 }
 function vpPeriod(mo, half){
   if(half) return mo.periods[Math.min(half, mo.periods.length)-1];
@@ -2176,28 +2095,13 @@ function applyVoice(text){
   let changed = false, needSheet = null;
   for(const a of actions){
     if(a.type === 'month'){
-      let title;
-      if(a.monthIndex != null){
-        const exists = state.months.find(m=>{ const f = vpFindMonth(m.title||''); return f && f.index === a.monthIndex && !archivedSet().has(m); });
-        if(exists){ lines.push('Месяц «'+exists.title+'» уже есть'); continue; }
-        title = MONTH_NAMES[a.monthIndex];
-      } else {
-        const last = state.months[state.months.length-1];
-        title = last ? nextMonthTitle(last.title) : MONTH_NAMES[new Date().getMonth()];
-      }
-      const before = state.months.length ? state.months[state.months.length-1] : null;
-      const hasRec = before && before.periods.some(p=>p.incomes.concat(p.expenses).some(i=>i.recurring));
-      vpCreateMonth(title, a.mode);
-      changed = true;
-      lines.push('Создан месяц «'+title+'» — '+(a.mode==='empty'?'пустой':(a.mode==='copy'||!hasRec)?'копия последнего, галочки сняты':'постоянные платежи ★'));
+      selectBudgetMonth(voiceMonthKey(a.monthIndex));
+      lines.push('Открыт месяц «'+currentMonthObj().title+'»');
       continue;
     }
-    const t = vpTargetMonth(a.monthIndex);
-    if(t.error){ lines.push(t.error); continue; }
-    const mo = t.mo;
-    if(!mo){ lines.push('Нет ни одного месяца — создайте месяц'); continue; }
-    if(t.created){ changed = true; lines.push('Создан месяц «'+mo.title+'»'); }
-
+    if(a.monthIndex!=null)selectBudgetMonth(voiceMonthKey(a.monthIndex));
+    const mo=currentMonthObj();
+    if(document.querySelector('.month.readonly')){lines.push('Сначала разрешите правку архива');continue;}
     /* «оплатил кредит 4», «получил зарплату» — отмечаем существующую строку */
     if(a.isPay && a.name){
       const pool = [];
@@ -2570,45 +2474,7 @@ function renderDrawer(){
   sy.textContent = st.textContent || (cloudConnected() ? '☁ синхронизация подключена' : 'синхронизация не подключена');
   sy.className = st.classList.contains('err') ? 'err' : (st.classList.contains('ok') || cloudConnected() ? 'ok' : '');
   document.getElementById('dr-hide-done').checked = !!prefs.hideDone;
-  const cur = currentMonthObj();
-  const box = document.getElementById('dr-months');
-  box.innerHTML = '';
-  const arch = archivedSet();
-  const archBox = document.getElementById('dr-archive');
-  archBox.innerHTML = '';
-  const archived = state.months.filter(m=>arch.has(m)).reverse();
-  document.getElementById('dr-archive-sec').style.display = archived.length ? '' : 'none';
-  archived.forEach(mo=>{
-    let mi=0, me=0;
-    mo.periods.forEach(p=>{ const t=periodTotals(p); mi+=t.pi; me+=t.pe; });
-    const b = document.createElement('button');
-    b.className = 'dr-item dr-month' + (mo.id===viewArchiveId ? ' current' : '');
-    b.innerHTML = '<span>🗄</span><span class="dm-name"></span><span class="dm-val zero">остаток '+fmt(mi-me)+'</span>';
-    b.querySelector('.dm-name').textContent = mo.title || 'Без названия';
-    b.addEventListener('click', ()=>{ closeDrawer(); openArchive(mo); });
-    archBox.append(b);
-  });
-  state.months.filter(m=>!arch.has(m)).forEach(mo=>{
-    let me=0, mep=0;
-    mo.periods.forEach(p=>{ const t=periodTotals(p); me+=t.pe; mep+=t.pep; });
-    const b = document.createElement('button');
-    b.className = 'dr-item dr-month' + (mo===cur ? ' current' : '');
-    const left = me-mep;
-    b.innerHTML = '<span>▤</span><span class="dm-name"></span><span class="dm-val'+(left<=0?' zero':'')+'">'+(left>0 ? 'к оплате '+fmt(left) : 'всё оплачено')+'</span>';
-    b.querySelector('.dm-name').textContent = mo.title || 'Без названия';
-    b.addEventListener('click', ()=>{
-      closeDrawer();
-      if(viewArchiveId) viewArchiveId = null;
-      mo.collapsed=false; renderAll(); scheduleSave(true);
-      const el = document.querySelector('.month[data-id="'+mo.id+'"]');
-      if(el){
-        const top = el.getBoundingClientRect().top + window.scrollY - document.querySelector('.topbar').offsetHeight - 4;
-        window.scrollTo({top, behavior:'smooth'});
-      }
-    });
-    box.append(b);
-  });
-  if(!box.children.length) box.innerHTML = '<div class="dr-ver" style="padding-left:10px">Активных месяцев нет — создайте ниже.</div>';
+
 }
 document.getElementById('menu-btn').addEventListener('click', openDrawer);
 document.getElementById('dr-close').addEventListener('click', closeDrawer);
@@ -2618,12 +2484,6 @@ document.querySelectorAll('#drawer [data-click]').forEach(b=>{
 });
 document.getElementById('dr-hide-done').addEventListener('change', (e)=>{
   if(!!prefs.hideDone !== e.target.checked) document.getElementById('hide-done').click();
-});
-document.getElementById('dr-collapse').addEventListener('click', ()=>{
-  const cur = currentMonthObj();
-  state.months.forEach(m=>{ m.collapsed = (m !== cur); });
-  renderAll(); scheduleSave(true); closeDrawer();
-  window.scrollTo({top:0, behavior:'smooth'});
 });
 /* свайп вправо закрывает меню */
 (()=>{
@@ -3069,7 +2929,7 @@ if('serviceWorker' in navigator && !window.Android){
   <button id="cp-sync" type="button">Синхронизировать план</button> <button id="cp-sync-off" type="button" hidden>Приостановить на этом устройстве</button><p id="cp-sync-state" role="status"></p><div id="cp-conflict" hidden><button data-choice="local">Использовать план этого устройства</button><button data-choice="remote">Использовать облачный план</button></div></details><p role="status" id="cp-status"></p>
   <div id="cp-body" hidden>
     <div class="cp-tools"><button id="cp-mode" type="button">Открыть календарь</button></div><div id="cp-calendar-view">
-    <div class="cp-tools"><button id="cp-prev" aria-label="Предыдущий месяц">←</button><select id="cp-month" aria-label="Месяц"></select><button id="cp-next" aria-label="Следующий месяц">→</button></div>
+    <h3 id="cp-period"></h3>
     <section class="cp-overview" aria-label="Остаток долга">
       <div class="cp-scope"><label>Кредиты<select id="cp-scope"><option value="ordinary">Обычные кредиты</option><option value="all">Все кредиты</option><option value="education">Образовательные</option></select></label><label>На конец дня<input id="cp-asof" type="date"></label></div>
       <small id="cp-asof-label"></small><strong id="cp-debt"></strong><p id="cp-movement"></p>

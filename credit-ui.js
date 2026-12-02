@@ -29,19 +29,23 @@
   byId('ch-group').onchange=homeBalance;
   byId('ch-setup').onclick=()=>byId('dr-credit').click();
   function home(result){
-    byId('ch-content').hidden=!plan;byId('ch-month').hidden=!plan;byId('ch-empty').hidden=!!plan;
-    if(!plan)return;
-    const run=result??CreditPlan.simulate(plan,plan.config.strategy,bonusAnnualTax);
-    const months=run.months, selected=homeMonth??currentMonth;
-    const ledger=months.find(v=>v.m===selected)??(selected<months[0].m?months[0]:months.at(-1));
-    homeMonth=ledger.m;homeRun=run;
+    const run=plan?(result??CreditPlan.simulate(plan,plan.config.strategy,bonusAnnualTax)):null;
+    const records=monthRecords(), options=new Set(run?.months.map(v=>v.m)??[]);
+    const now=new Date(),anchor=/^20/.test(activeMonth)?new Date(activeMonth+'-15T12:00:00'):now;
+    for(const date of [now,anchor])for(let n=-12;n<=24;n++)options.add(calendarKey(new Date(date.getFullYear(),date.getMonth()+n,1)));
+    for(const key of records.keys())options.add(key);
+    const selector=byId('ch-month');
+    selector.replaceChildren(...[...options].sort().map(key=>new Option(key.startsWith('record:')?records.get(key).title:monthName(key),key)));
+    selector.value=activeMonth;
+    homeMonth=activeMonth;homeRun=run;
+    const ledger=run?.months.find(m=>m.m===homeMonth);
+    byId('ch-content').hidden=!ledger;byId('ch-empty').hidden=!!ledger;byId('ch-setup').hidden=!!plan;
+    byId('ch-empty-message').textContent=plan?'За этот месяц нет кредитного графика. Записи бюджета приведены ниже.':'Подключите план для расчёта кредитов. Доходы и расходы месяца доступны ниже.';
+    if(!ledger)return;
     const last=new Date(Date.UTC(+homeMonth.slice(0,4),+homeMonth.slice(5),0)).toISOString().slice(0,10);
     if(!homeDate?.startsWith(homeMonth))homeDate=homeMonth===currentMonth?homeMonth+'-'+String(today.getDate()).padStart(2,'0'):last;
     const picker=byId('ch-date');picker.min=homeMonth+'-01';picker.max=last;picker.value=homeDate;
     homeBalance();
-    const selector=byId('ch-month');
-    selector.innerHTML=months.map(v=>'<option value="'+v.m+'">'+monthName(v.m)+'</option>').join('');
-    selector.value=ledger.m;
     const pays=ledger.events.filter(e=>e.id.startsWith('salary:') || (e.sign>0 && /зарплат/i.test(e.label)));
     const dues=ledger.events.filter(e=>e.id.startsWith('due:'));
     const sum=(rows,field)=>rows.reduce((s,e)=>s+e[field],0);
@@ -50,7 +54,10 @@
     byId('ch-total').textContent=money(sum(dues,'planned'));byId('ch-dues').innerHTML=lines(dues,true);
     byId('ch-extra').textContent='Досрочно за месяц '+money(sum(ledger.events.filter(e=>e.id.startsWith('extra:')),'amount'));
   }
-  byId('ch-month').onchange=e=>{homeMonth=e.target.value;home();};
+  byId('ch-month').onchange=e=>selectBudgetMonth(e.target.value);
+  for(const [id,delta] of [['ch-prev',-1],['ch-next',1]])byId(id).onclick=()=>{
+    const el=byId('ch-month'),next=el.options[el.selectedIndex+delta];if(next)selectBudgetMonth(next.value);
+  };
   byId('ch-open').onclick=()=>{month=homeMonth;asOf=homeDate;scope=byId('ch-group').value;openPlan(false);};
   // Calendar rows carry stable event IDs. Older ordinary budget entries stay untouched.
   const isPlanEvent=e=>e.loan || e.id.startsWith('salary:') || e.id.startsWith('bonus:');
@@ -96,18 +103,13 @@
     if(changed){renderAll();saveNow();}
   }
   window.creditBudget={
-    prepare(mo,last){
-      if(!plan || !last || mo.periods.length!==2)return;
-      const prev=last.planMonth,abs=prev?Number(prev.slice(0,4))*12+Number(prev.slice(5))-1:monthAbsIndices().get(last);
-      const target=vpFindMonth(mo.title);
-      if(abs==null || !target)return;
-      const explicit=mo.title.match(/20\d{2}/);
-      const y=explicit?Number(explicit[0]):Math.floor(abs/12)+(target.index<=abs%12?1:0);
-      const m=y+'-'+String(target.index+1).padStart(2,'0');
+    refresh:()=>home(),
+    prepare(mo,m){
+      if(!plan || mo.periods.length!==2)return;
       if(m<plan.config.start)return;
       const ledger=CreditPlan.simulate(plan,plan.config.strategy,bonusAnnualTax).months.find(v=>v.m===m);
       if(!ledger)return;
-      mo.planMonth=m;mo.title=MONTH_NAMES[target.index]+' '+y;
+      mo.planMonth=m;mo.title=MONTH_NAMES[+m.slice(5)-1]+' '+m.slice(0,4);
       applyLedger(mo,ledger,true);
     },
     record(item){
@@ -116,7 +118,7 @@
       if((plan.facts[id]??null)===value)return;
       const candidate=JSON.parse(JSON.stringify(plan));
       if(value===null)delete candidate.facts[id];else candidate.facts[id]=value;
-      save(candidate);const date=id.split(':').at(-1);updateMonths(date.slice(0,7),id);home();
+      save(candidate);commitMonthEdit();const date=id.split(':').at(-1);updateMonths(date.slice(0,7),id);home();
     }
   };
   const salaryForm=byId('salary-form'),salaryDialog=byId('salary-dialog');
@@ -140,7 +142,7 @@
     try{
       const candidate=JSON.parse(JSON.stringify(plan)), from=salaryForm.elements.from.value;
       candidate.config.salaries={...candidate.config.salaries,[from]:salaryForm.elements.gross.valueAsNumber};
-      save(candidate);updateMonths(from);homeMonth=from;render();salaryDialog.close();
+      save(candidate);updateMonths(from);selectBudgetMonth(from);render();salaryDialog.close();
     }catch(err){byId('salary-status').textContent=err.message;}
   };
   function message(s){get('cp-status').textContent=s;}
@@ -156,7 +158,7 @@
   }
   get('cp-mode').onclick=()=>setMode(panel.dataset.mode!=='settings');
   function openPlan(settings){
-    closeDrawer();panel.showModal();
+    closeDrawer();month=activeMonth;panel.showModal();
     try{
       load();
       render();
@@ -171,7 +173,7 @@
     try{
       const candidate=CreditPlan.validate(JSON.parse(await f.text()));
       if(plan && !confirm('Заменить текущий кредитный план вместе с его отметками факта?'))return;
-      save(candidate,true);month=plan.config.start;render();message('План сохранён на этом устройстве.');
+      save(candidate,true);preview=null;renderAll();month=activeMonth;render();message('План сохранён на этом устройстве.');
     }catch(err){message('Импорт не выполнен. '+err.message);}
     finally{e.target.value='';}
   };
@@ -222,7 +224,7 @@
   get('cp-scope').onchange=e=>{scope=e.target.value;refreshOverview();};
   get('cp-trend').onclick=e=>{
     const button=e.target.closest('button[data-month]');if(!button)return;
-    month=button.dataset.month;asOf=null;render();
+    month=button.dataset.month;selectBudgetMonth(month);asOf=null;render();
   };
   function render(){
     get('cp-body').hidden=!plan;get('cp-export').hidden=!plan;
@@ -230,11 +232,10 @@
     const c=plan.config, sim=s=>CreditPlan.simulate(plan,s,bonusAnnualTax);
     const results={release:sim('release'),rate:sim('rate')},selected=results[c.strategy];
     home(selected);
+    get('cp-mode').hidden=!selected.months.some(v=>v.m===activeMonth);
     month=selected.months.some(v=>v.m===month)?month:c.start;
     const ledger=selected.months.find(v=>v.m===month)||selected.months[0];visible=ledger.events;
-    get('cp-month').innerHTML=selected.months.map(v=>'<option value="'+v.m+'">'+monthName(v.m)+'</option>').join('');
-    get('cp-month').value=ledger.m;get('cp-strategy').value=c.strategy;
-    get('cp-prev').disabled=ledger===selected.months[0];get('cp-next').disabled=ledger===selected.months.at(-1);
+    get('cp-period').textContent=monthName(ledger.m);get('cp-strategy').value=c.strategy;
     view=selected;
     const last=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).toISOString().slice(0,10);
     if(!asOf || !asOf.startsWith(month))asOf=month===currentMonth?month+'-'+String(today.getDate()).padStart(2,'0'):last;
@@ -264,7 +265,7 @@
     get('cp-fields').innerHTML=Object.entries(labels).map(([k,s])=>'<label>'+s+'<input name="'+k+'" required type="'+(k==='bonusDate'?'date':'number')+'" '+(k==='bonusDate'?'':'step=".01" '+(k==='cash'?'':'min="0"')+(['share','roll'].includes(k)?' max="100"':''))+' value="'+c[k]+'"></label>').join('');
   }
   function edit(fn){
-    try{const copy=JSON.parse(JSON.stringify(plan));fn(copy);save(copy);render();message('Изменения сохранены.');}
+    try{const copy=JSON.parse(JSON.stringify(plan));fn(copy);save(copy);commitMonthEdit();preview=null;renderAll();render();message('Изменения сохранены.');}
     catch(err){message('Не удалось сохранить. '+err.message);}
   }
   function fact(form,action){
@@ -277,16 +278,14 @@
   get('cp-settings').onsubmit=e=>{e.preventDefault();const form=e.target;edit(p=>{for(const k of Object.keys(labels))p.config[k]=k==='bonusDate'?form.elements[k].value:form.elements[k].valueAsNumber;});updateMonths(currentMonth);};
   get('cp-strategy').onchange=e=>{edit(p=>{p.config.strategy=e.target.value;});updateMonths(currentMonth);};
   get('cp-forecast').onchange=render;
-  get('cp-month').onchange=e=>{month=e.target.value;render();};
-  for(const [id,delta] of [['cp-prev',-1],['cp-next',1]])get(id).onclick=()=>{const sel=get('cp-month');sel.selectedIndex+=delta;month=sel.value;render();};
   const planSync=CreditSync.connect({
     getPlan:()=>plan,
-    accept(candidate){localStorage.setItem(key,JSON.stringify(candidate));plan=candidate;home();updateMonths(currentMonth);if(panel.open)render();},
+    accept(candidate){localStorage.setItem(key,JSON.stringify(candidate));plan=candidate;preview=null;renderAll();updateMonths(currentMonth);if(panel.open)render();},
     status(text,conflict=false){byId('ch-sync-state').textContent=text;get('cp-sync-off').hidden=!planSync.enabled();get('cp-sync-state').textContent=text;get('cp-conflict').hidden=!conflict;}
   });
   get('cp-sync').onclick=()=>planSync.enable();
   get('cp-sync-off').onclick=()=>planSync.pause();
   get('cp-conflict').onclick=e=>{if(e.target.dataset.choice)planSync.enable(e.target.dataset.choice);};
-  try{load();home();}catch(err){message(err.message);}
-  window.addEventListener('storage',e=>{if(e.key===key){load();home();if(panel.open)render();}});
+  try{load();preview=null;renderAll();}catch(err){message(err.message);}
+  window.addEventListener('storage',e=>{if(e.key===key){load();commitMonthEdit();preview=null;renderAll();if(panel.open)render();}});
 })();
