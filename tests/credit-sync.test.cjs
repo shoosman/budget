@@ -11,3 +11,10 @@ test('отдельные правки с двух устройств и отме
     assert.equal(p.facts.new,50);assert.equal(p.facts.old,undefined);assert.equal(p.config.salaries['2031-02'],6000);
   }
 });
+test('разовые кредиты с двух устройств объединяются',()=>{
+  const p={config:{},facts:{}},base=api.snapshot(p,'device');
+  const a=api.change(base,{...p,oneOffs:{one:{amount:41}}},'a');
+  const b=api.change(base,{...p,oneOffs:{two:{amount:52}}},'b');
+  assert.equal(api.merge([a,b]).plan.oneOffs.one.amount,41);
+  assert.equal(api.merge([a,b]).plan.oneOffs.two.amount,52);
+});

@@ -5,6 +5,7 @@ const CreditSync = (() => {
   const fields=p=>({
     ...Object.fromEntries(Object.entries(p.config).filter(([k])=>k!=='salaries').map(([k,v])=>['config/'+k,v])),
     ...Object.fromEntries(Object.entries(p.config.salaries??{}).map(([k,v])=>['salary/'+k,v])),
+    ...Object.fromEntries(Object.entries(p.oneOffs??{}).map(([k,v])=>['oneOff/'+k,v])),
     ...Object.fromEntries(Object.entries(p.facts).map(([k,v])=>['fact/'+k,v]))
   });
   const stamp=id=>Date.now().toString().padStart(15,'0')+'-'+id;
@@ -32,6 +33,7 @@ const CreditSync = (() => {
       let target;
       if(group==='config' && Object.hasOwn(plan.config,k))target=plan.config;
       else if(group==='salary')target=plan.config.salaries??={};
+      else if(group==='oneOff')target=plan.oneOffs??={};
       else if(group==='fact')target=plan.facts;
       else throw Error('Некорректные данные синхронизации');
       if(value===null)delete target[k];else target[k]=value;

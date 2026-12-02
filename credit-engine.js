@@ -32,6 +32,11 @@ const CreditPlan = (() => {
       }
       check(balance===0);
     }
+    check(p.oneOffs===undefined || (p.oneOffs!==null && typeof p.oneOffs==='object' && !Array.isArray(p.oneOffs)));
+    for(const [id,f] of Object.entries(p.oneOffs??{})){
+      check(/^[a-zA-Z0-9_-]+$/.test(id) && !['__proto__','constructor','prototype'].includes(id) && !ids.has(id) && f && typeof f.name==='string' && f.name.trim());
+      check(date(f.date) && f.date>=c.first+'-01' && number(f.principal) && f.principal>0 && number(f.amount) && f.amount>=f.principal);
+    }
     check(p.flows.every(f=>typeof f.name==='string' && date(f.date) && number(f.amount) && typeof f.repeat==='boolean'));
     check(p.facts && typeof p.facts==='object' && !Array.isArray(p.facts) && Object.values(p.facts).every(v=>number(v)&&v>=0));
     return p;
@@ -39,7 +44,9 @@ const CreditPlan = (() => {
   function simulate(p, strategy, annualTax, forecast = false) {
     const c=p.config, months=[], facts=p.facts;
     const changes=Object.keys(c.salaries??{}).sort();
-    const loans=p.loans.map(l=>({...l, balance:l.opening, interest:0, arrears:0, index:0, last:l.asOf, closed:null,
+    const oneOffs=Object.entries(p.oneOffs??{}).map(([id,f])=>({id,name:f.name,edu:false,finalOnly:true,rate:0,
+      opening:f.principal,asOf:iso(new Date((day(c.first+'-01')-1)*86400000)),rows:[[f.date,f.amount,0]]}));
+    const loans=[...p.loans,...oneOffs].map(l=>({...l, balance:l.opening, interest:0, arrears:0, index:0, last:l.asOf, closed:null,
       regular:l.rows.find(r=>r[0]>=c.start+'-01')?.[1] || l.rows[0][1]}));
     let cash=c.cash, savings=0, totalInterest=0, grossY=0, baseY=0;
     const end=[c.bonusDate,...loans.map(l=>l.rows.at(-1)[0])].sort().at(-1).slice(0,7);
@@ -56,7 +63,7 @@ const CreditPlan = (() => {
       if(m.endsWith('-01')){grossY=0;baseY=0;}
       const last=endOf(m), events=[], queue=[], startCash=cash, startSavings=savings;
       let actualSalary=0,baseConfirmed=0,unconfirmed=0,bonusReceived=0,paidInterest=0;
-      const released=round(loans.filter(l=>!l.edu && l.closed && l.closed.slice(0,7)<m).reduce((s,l)=>s+l.regular,0));
+      const released=round(loans.filter(l=>!l.edu && !l.finalOnly && l.closed && l.closed.slice(0,7)<m).reduce((s,l)=>s+l.regular,0));
       function entry(id,date,label,planned,sign,detail={}) {
         const actual=own(facts,id)?facts[id]:null;
         const amount=actual??planned;
@@ -65,7 +72,7 @@ const CreditPlan = (() => {
       }
       function post(l,d,id,label,planned,isDue) {
         const due=round(l.balance+l.interest);
-        const e=entry(id,d,label,planned,-1,{loan:l.id});
+        const e=entry(id,d,label,planned,-1,{loan:l.id,...(l.finalOnly?{finalOnly:true}:{})});
         const applied=Math.min(due,e.amount);
         e.interest=Math.min(round(l.interest),applied);
         e.principal=round(applied-e.interest);
@@ -119,9 +126,10 @@ const CreditPlan = (() => {
       eligible.sort((a,b)=>priority(b)-priority(a)||b.rate-a.rate||a.id.localeCompare(b.id));
       // Retain a recorded allocation when another strategy or an earlier fact changes.
       const extraId=l=>'extra:'+l.id+':'+last;
-      const recorded=eligible.filter(l=>own(facts,extraId(l)));
+      const prepay=eligible.filter(l=>!l.finalOnly);
+      const recorded=prepay.filter(l=>own(facts,extraId(l)));
       let plannedPool=budget;
-      for(const l of [...recorded,...eligible.filter(l=>!own(facts,extraId(l)))]){
+      for(const l of [...recorded,...prepay.filter(l=>!own(facts,extraId(l)))]){
         const desired=round(Math.min(l.balance+l.interest,plannedPool));
         if(desired || own(facts,extraId(l))){
           const e=post(l,last,extraId(l),l.name+' · досрочно',desired,false);

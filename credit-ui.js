@@ -167,7 +167,7 @@
     return notes.byEvent.get(e.id)??notes.comments.get(e.loan)??'';
   }
   function rowFor(e,old,notes){
-    const row=old??{id:nid(),recurring:true};
+    const row=old??{id:nid(),recurring:!e.finalOnly};
     row.planEvent=e.id;
     row.name=e.loan && !e.label.startsWith('Кредит')?'Кредит · '+e.label:e.label;
     const info=e.date.split('-').reverse().join('.')+(e.actual===0?' · пропущено':'');
@@ -197,16 +197,27 @@
       for(const event of matching.values())period[kind].push(rowFor(event,null,notes));
     }
   }
+  function applyOneOffs(mo,ledger){
+    if(mo.periods.length!==2)return;
+    const notes=loanComments(ledger.m);
+    for(const e of ledger.events.filter(e=>e.finalOnly)){
+      const rows=mo.periods[Number(+e.date.slice(-2)>=20)].expenses;
+      const existing=mo.periods.flatMap(p=>p.expenses).find(r=>r.planEvent===e.id);
+      if(existing)rowFor(e,existing,notes);
+      else rows.push(rowFor(e,null,notes));
+    }
+  }
   function updateMonths(from,changedId){
     if(!plan)return;
     const run=CreditPlan.simulate(plan,plan.config.strategy,bonusAnnualTax);
     let changed=false;
-    for(const mo of state.months){
-      if(!mo.planMonth || mo.planMonth<from)continue;
-      const ledger=run.months.find(m=>m.m===mo.planMonth);
+    for(const [m,mo] of monthRecords()){
+      if(m<from || (!mo.planMonth && !plan.oneOffs))continue;
+      const ledger=run.months.find(period=>period.m===m);
       if(!ledger)continue;
       const before=JSON.stringify(mo.periods);
-      applyLedger(mo,ledger,false,changedId);changed ||= before!==JSON.stringify(mo.periods);
+      if(mo.planMonth)applyLedger(mo,ledger,false,changedId);else applyOneOffs(mo,ledger);
+      changed ||= before!==JSON.stringify(mo.periods);
     }
     if(changed){renderAll();saveNow();}
   }
@@ -223,9 +234,10 @@
     },
     prepare(mo,m){
       if(!plan || mo.periods.length!==2)return;
-      if(m<plan.config.start)return;
+      if(m<plan.config.start && !plan.oneOffs)return;
       const ledger=CreditPlan.simulate(plan,plan.config.strategy,bonusAnnualTax).months.find(v=>v.m===m);
       if(!ledger)return;
+      if(m<plan.config.start){applyOneOffs(mo,ledger);return;}
       mo.planMonth=m;mo.title=MONTH_NAMES[+m.slice(5)-1]+' '+m.slice(0,4);
       applyLedger(mo,ledger,true);
     },
@@ -381,7 +393,7 @@
     }).join('');
     get('cp-loans').innerHTML=selected.loans.map(l=>{
       const s=ledger.balances.find(b=>b.id===l.id);
-      return '<li>'+esc(l.name)+' · '+l.rate+'% годовых · '+money(s.balance)+(l.edu?' · только по графику':'')+'</li>';
+      return '<li>'+esc(l.name)+(l.finalOnly?' · последний платёж':' · '+l.rate+'% годовых')+' · '+money(s.balance)+(l.edu?' · только по графику':'')+'</li>';
     }).join('');
     get('cp-fields').innerHTML=Object.entries(labels).map(([k,s])=>'<label>'+s+'<input name="'+k+'" required type="'+(k==='bonusDate'?'date':'number')+'" '+(k==='bonusDate'?'':'step=".01" '+(k==='cash'?'':'min="0"')+(['share','roll'].includes(k)?' max="100"':''))+' value="'+c[k]+'"></label>').join('');
   }
@@ -430,6 +442,16 @@
   };
   get('cp-list').onsubmit=e=>{e.preventDefault();fact(e.target,'save');};
   get('cp-list').onclick=e=>{if(e.target.dataset.do)fact(e.target.form,e.target.dataset.do);};
+  get('cp-once').onsubmit=e=>{
+    e.preventDefault();
+    const f=e.target.elements, item={name:f.name.value.trim(),date:f.date.value,amount:f.amount.valueAsNumber,principal:f.principal.valueAsNumber};
+    if(Object.values(plan.oneOffs??{}).some(v=>v.name===item.name && v.date===item.date && v.amount===item.amount && v.principal===item.principal)){message('Этот платёж уже есть в плане.');return;}
+    try{
+      const copy=JSON.parse(JSON.stringify(plan));(copy.oneOffs??={})['once-'+crypto.randomUUID()]=item;
+      save(copy);commitMonthEdit();preview=null;updateMonths(item.date.slice(0,7));renderAll();render();
+      e.target.reset();message('Разовый платёж добавлен.');
+    }catch(err){message('Не удалось добавить платёж. '+err.message);}
+  };
   get('cp-settings').onsubmit=e=>{e.preventDefault();const form=e.target;edit(p=>{for(const k of Object.keys(labels))p.config[k]=k==='bonusDate'?form.elements[k].value:form.elements[k].valueAsNumber;});updateMonths(currentMonth);};
   get('cp-strategy').onchange=e=>{edit(p=>{p.config.strategy=e.target.value;});updateMonths(currentMonth);};
   get('cp-forecast').onchange=render;

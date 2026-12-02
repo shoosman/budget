@@ -97,3 +97,15 @@ test('дефицит переходит на следующий месяц бе�
   assert.equal(feb.events.some(e=>e.savings!==undefined),false);
   assert.ok(mar.deposit>0);
 });
+test('последний платёж уменьшает накопления один раз и не высвобождает регулярный взнос',()=>{
+  const p=fixture();
+  p.config.roll=100;
+  const baseline=run(p);
+  p.oneOffs={c:{name:'Разовый кредит',date:'2031-01-08',amount:107,principal:100}};
+  const [jan,feb]=run(p);
+  assert.equal(jan.deposit,baseline[0].deposit-107);
+  const event=jan.events.find(e=>e.loan==='c');
+  assert.equal(event.principal,100);assert.equal(event.interest,7);
+  assert.equal(feb.events.some(e=>e.loan==='c'),false);
+  assert.equal(feb.budget,baseline[1].budget);
+});
