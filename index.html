@@ -6,15 +6,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Считалка</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#F4F5F7">
+<meta name="theme-color" content="#F2F5F4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Считалка">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#F4F6F2;
@@ -33,7 +31,7 @@
   *{box-sizing:border-box;margin:0;padding:0}
   button,input,textarea,select{touch-action:manipulation}
   body{
-    font-family:'Golos Text',system-ui,-apple-system,'Segoe UI',sans-serif;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
     background:var(--bg);color:var(--ink);
     padding:0 16px 80px;
   }
@@ -986,19 +984,39 @@
   #credit-panel #cp-list form button{min-height:40px}
 }
 </style>
+<link rel="stylesheet" href="app-theme.css?v=21">
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><symbol id="icon-microphone" viewBox="0 0 24 24">
   <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.6 12a7.4 7.4 0 0 0 14.8 0M12 19.4V22"/></g>
-</symbol></svg>
+</symbol>
+<symbol id="ui-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+<symbol id="ui-undo" viewBox="0 0 24 24"><path d="M9 5l-6 6 6 6M4 11h10a6 6 0 0 1 6 6"/></symbol>
+<symbol id="ui-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></symbol>
+<symbol id="ui-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="ui-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="ui-left" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></symbol>
+<symbol id="ui-right" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></symbol>
+<symbol id="ui-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="ui-wallet" viewBox="0 0 24 24"><path d="M3 7l13-4 2 4M3 7h17v13H3z M20 11h-5v5h5"/></symbol>
+<symbol id="ui-calendar" viewBox="0 0 24 24"><path d="M3 5h18v16H3z M3 10h18M7 3v4m10-4v4M7 14h3m4 0h3m-10 3h3"/></symbol>
+<symbol id="ui-sliders" viewBox="0 0 24 24"><path d="M3 7h8m5 0h5M3 17h3m5 0h10 M11 4v6h5V4zM6 14v6h5v-6z"/></symbol>
+<symbol id="ui-gift" viewBox="0 0 24 24"><path d="M3 8h18v4H3z M5 12v8h14v-8M12 8v12M12 8S5 9 6 5s5-3 6 3zm0 0s7 1 6-3-5-3-6 3z"/></symbol>
+<symbol id="ui-calc" viewBox="0 0 24 24"><path d="M5 3h14v18H5z M8 7h8m-8 5h2m4 0h2m-8 4h2m4 0h2"/></symbol>
+<symbol id="ui-cloud" viewBox="0 0 24 24"><path d="M6 18a4.5 4.5 0 0 1-.7-9A6.5 6.5 0 0 1 18 8.5a4.8 4.8 0 0 1 0 9.5z"/></symbol>
+<symbol id="ui-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="ui-upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 16v4h16v-4"/></symbol>
+<symbol id="ui-refresh" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M5 9a7.5 7.5 0 0 1 13-4l2 4M4 15l2 4a7.5 7.5 0 0 0 13-4"/></symbol>
+<symbol id="ui-ledger" viewBox="0 0 24 24"><path d="M5 7h14M5 12h8M5 17h11"/></symbol>
+</svg>
 
 <div class="topbar">
   <div class="topbar-inner">
     <div class="title-row">
-      <h1>Считалка <span id="t-label"></span></h1>
-      <button class="toggle-done" id="hide-done"><span class="ico">◐</span><span class="lbl">скрыть оплаченные</span></button>
-      <button class="toggle-done" id="undo-btn" disabled title="Ctrl+Z"><span class="ico">↶</span><span class="lbl">отменить</span></button>
-      <button class="toggle-done menu-btn" id="menu-btn" aria-label="Меню"><span class="ico">☰</span></button>
+      <h1><span class="app-mark" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-ledger"/></svg></span>Считалка <span id="t-label"></span></h1>
+      <button class="toggle-done" id="hide-done"><span class="ico"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-eye"/></svg></span><span class="lbl">скрыть оплаченные</span></button>
+      <button class="toggle-done" id="undo-btn" aria-label="Отменить последнее действие" disabled title="Ctrl+Z"><span class="ico"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-undo"/></svg></span><span class="lbl">отменить</span></button>
+      <button class="toggle-done menu-btn" id="menu-btn" aria-label="Меню"><span class="ico"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-menu"/></svg></span></button>
     </div>
 
   </div>
@@ -1008,7 +1026,7 @@
 <aside class="drawer" id="drawer" aria-hidden="true">
   <div class="dr-head">
     <div><b>Считалка</b><span id="dr-sync"></span></div>
-    <button class="dr-close" id="dr-close" aria-label="Закрыть">✕</button>
+    <button class="dr-close" id="dr-close" aria-label="Закрыть"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-close"/></svg></button>
   </div>
   <div class="dr-scroll">
     <div class="dr-sec" id="dr-voice-sec" style="display:none">
@@ -1017,45 +1035,47 @@
     </div>
     <div class="dr-sec">
       <h4>Расчёты</h4>
-      <button class="dr-item" id="dr-salary"><span>₽</span>Изменить оклад</button>
-      <button class="dr-item" id="dr-loan-calendar"><span aria-hidden="true">▦</span>Календарь кредитов</button>
-      <button class="dr-item" id="dr-credit"><span>⚙</span>Настройки кредитного плана</button>
-      <button class="dr-item" id="dr-bonus"><span>₽</span>Расчёт премии 2026</button>
-      <button class="dr-item" id="dr-bonus-universal"><span>₽</span>Расчёт премии</button>
+      <button class="dr-item" id="dr-salary"><span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-wallet"/></svg></span>Изменить оклад</button>
+      <button class="dr-item" id="dr-loan-calendar"><span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-calendar"/></svg></span>Календарь кредитов</button>
+      <button class="dr-item" id="dr-credit"><span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-sliders"/></svg></span>Настройки кредитного плана</button>
+      <button class="dr-item" id="dr-bonus"><span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-gift"/></svg></span>Расчёт премии 2026</button>
+      <button class="dr-item" id="dr-bonus-universal"><span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-calc"/></svg></span>Расчёт премии</button>
     </div>
     <div class="dr-sec">
       <h4>Вид</h4>
-      <label class="dr-item dr-switch"><span>◐</span>Скрыть оплаченные<input type="checkbox" id="dr-hide-done"></label>
+      <label class="dr-item dr-switch"><span><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-eye"/></svg></span>Скрыть оплаченные<input type="checkbox" id="dr-hide-done"></label>
     </div>
     <div class="dr-sec">
       <h4>Данные</h4>
-      <button class="dr-item" data-click="cloud-open"><span>☁</span>Синхронизация</button>
-      <button class="dr-item" data-click="export"><span>↓</span>Скачать резервную копию</button>
-      <button class="dr-item" data-click="import"><span>↑</span>Загрузить копию</button>
+      <button class="dr-item" data-click="cloud-open"><span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-cloud"/></svg></span>Синхронизация</button>
+      <button class="dr-item" data-click="export"><span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-download"/></svg></span>Скачать резервную копию</button>
+      <button class="dr-item" data-click="import"><span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-upload"/></svg></span>Загрузить копию</button>
     </div>
     <div class="dr-sec" id="dr-app" style="display:none">
       <h4>Приложение</h4>
-      <button type="button" class="dr-item" id="dr-update"><span aria-hidden="true">⟳</span>Обновить приложение</button>
+      <button type="button" class="dr-item" id="dr-update"><span aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-refresh"/></svg></span>Обновить приложение</button>
       <div class="dr-ver" id="dr-ver" role="status"></div>
     </div>
   </div>
 </aside>
 <div class="sheet-bg" id="sheet-bg"></div>
-<button class="fab" id="fab" type="button" aria-label="Добавить трату">＋</button>
+<div class="mobile-actions">
+<button class="fab" id="fab" type="button" aria-label="Добавить запись"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-plus"/></svg>Добавить запись</button>
 <button class="fab fab-mic" id="mic-fab" type="button" aria-label="Сказать голосом" style="display:none"><svg class="mic-icon" aria-hidden="true" focusable="false"><use href="#icon-microphone"/></svg></button>
+</div>
 <div class="vtoast" id="vtoast" role="status">
   <div class="vt-text" id="vt-text"></div>
-  <div class="vt-actions"><button id="vt-undo">Отменить</button><button id="vt-close" aria-label="Закрыть">✕</button></div>
+  <div class="vt-actions"><button id="vt-undo">Отменить</button><button id="vt-close" aria-label="Закрыть"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-close"/></svg></button></div>
 </div>
 <div class="vlisten" id="vlisten"><span class="dot"></span>Слушаю… говорите</div>
 <div class="quick" id="quick">
   <div class="sheet-head"><b>Новая запись</b><span id="q-target"></span></div>
   <button class="q-mic" id="q-mic" type="button" aria-label="Сказать голосом" title="Сказать голосом" style="display:none"><svg class="mic-icon" aria-hidden="true" focusable="false"><use href="#icon-microphone"/></svg></button>
   <select id="q-kind" title="Тип"><option value="expense">Расход</option><option value="income">Доход</option></select>
-  <input id="q-name" placeholder="Что" autocomplete="off">
+  <input id="q-name" aria-label="Название записи" placeholder="Название записи" autocomplete="off">
   <input id="q-amount" class="num" inputmode="numeric" placeholder="Сумма" autocomplete="off">
   <label class="q-done" title="Сразу отметить как оплаченное"><input type="checkbox" id="q-done" checked><span id="q-done-label">оплачено</span></label>
-  <button id="q-add" title="Добавить в текущую половину текущего месяца">＋</button>
+  <button id="q-add" title="Добавить в текущую половину текущего месяца">Добавить</button>
 </div>
 
 <div class="warnbar" id="storage-warn" style="display:none">
@@ -1082,7 +1102,7 @@
   <p>Если вы уже вели бюджет на другом устройстве — нажмите «☁ Синхронизация» внизу и вставьте свой токен: данные подтянутся сами.<br>Если начинаете с нуля — выберите месяц в блоке «Зарплата и кредиты».</p>
 </div>
 <section id="credit-home" aria-labelledby="ch-title">
-  <header><h2 id="ch-title">Зарплата и кредиты</h2><div class="ch-month-nav"><button id="ch-prev" aria-label="Предыдущий месяц">←</button><select id="ch-month" aria-label="Месяц бюджета"></select><button id="ch-next" aria-label="Следующий месяц">→</button></div></header>
+  <header><h2 id="ch-title">Зарплата и кредиты</h2><div class="ch-month-nav"><button id="ch-prev" aria-label="Предыдущий месяц"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-left"/></svg></button><select id="ch-month" aria-label="Месяц бюджета"></select><button id="ch-next" aria-label="Следующий месяц"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-right"/></svg></button></div></header>
   <div id="ch-empty"><p id="ch-empty-message">Загрузите план с этого устройства или получите его с телефона.</p><button id="ch-setup">Подключить план</button></div>
   <div id="ch-content" hidden>
     <div class="ch-lead">
@@ -1104,13 +1124,13 @@
   <small id="ch-sync-state" role="status"></small>
 </section>
 <section class="budget-overview"><h2>Записи бюджета за месяц</h2>
-    <button class="hero-mini" id="hero-mini" type="button">
+    <button class="hero-mini" id="hero-mini" type="button" aria-expanded="false" aria-controls="budget-totals">
       <span class="hm-cash"><small>получено минус оплачено</small><b class="num" id="tm-cash">0 ₽</b></span>
       <span class="hm-topay"><small>к оплате</small><b class="num" id="tm-topay">0 ₽</b></span>
-      <span class="hm-more" aria-hidden="true">⌄</span>
+      <span class="hm-more" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-down"/></svg></span>
       <span class="tbar"><i id="t-bar"></i></span>
     </button>
-    <div class="hero">
+    <div class="hero" id="budget-totals">
       <div class="hero-scope" id="t-scope"></div>
       <div class="stat"><small>Получено</small><b class="num" id="t-inc">0 ₽</b><em>доходы с галочкой</em></div>
       <div class="stat"><small>Оплачено</small><b class="num" id="t-paid">0 ₽</b><em>расходы с галочкой</em></div>
@@ -1136,7 +1156,7 @@
 
 <div class="modal-bg" id="cloud-modal">
   <div class="modal">
-    <h2>☁ Синхронизация между устройствами</h2>
+    <h2>Синхронизация между устройствами</h2>
     <p class="sub">Данные будут храниться в вашем личном секретном гисте на GitHub — бесплатно и без ограничений по времени. Настройте один раз на каждом устройстве, дальше всё будет синхронизироваться само: при открытии страница забирает свежие данные, при изменениях — отправляет их в облако.</p>
 
     <label for="cloud-token">Токен GitHub</label>
@@ -2326,8 +2346,9 @@ function closeSheet(){
 }
 document.getElementById('fab').addEventListener('click', openSheet);
 document.getElementById('sheet-bg').addEventListener('click', closeSheet);
-document.getElementById('hero-mini').addEventListener('click', ()=>{
-  document.querySelector('.budget-overview').classList.toggle('expanded');
+document.getElementById('hero-mini').addEventListener('click', event=>{
+  const expanded=document.querySelector('.budget-overview').classList.toggle('expanded');
+  event.currentTarget.setAttribute('aria-expanded', String(expanded));
 });
 
 /* ---------- калькулятор годовой премии ---------- */

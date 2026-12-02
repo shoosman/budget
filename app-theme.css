@@ -1,0 +1,186 @@
+/* Общая палитра и типографика */
+:root {
+  --bg: #f2f5f4;
+  --card: #fff;
+  --ink: #172c2a;
+  --muted: #596c69;
+  --line: #dde6e3;
+  --green: #086c56;
+  --green-soft: #e4f2ec;
+  --red: #ab4438;
+  --surface: #f5f8f6;
+  --deep: #133e38;
+  --radius: 20px;
+}
+body {line-height: 1.48}
+button, input, select, textarea {font-family: inherit}
+button, summary, select {cursor: pointer}
+:focus-visible {outline: 2px solid #22826b; outline-offset: 3px}
+.num {letter-spacing: 0}
+.ui-icon {
+  width: 19px; height: 19px; fill: none; stroke: currentColor;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle;
+}
+.topbar {background: rgb(242 245 244 / 95%); border-bottom: 1px solid var(--line)}
+.title-row {width: 100%; align-items: center; gap: 8px}
+.title-row h1 {display: flex; align-items: center; gap: 9px; margin-right: auto; font-size: 1.25rem; letter-spacing: -.035em}
+.title-row .app-mark {
+  display: inline-grid; place-items: center; width: 32px; height: 32px;
+  background: var(--deep); border-radius: 10px; color: #b6f2cf;
+}
+.app-mark .ui-icon {stroke-width: 2.4}
+.toggle-done, .dr-close, .bonus-close {border: 1px solid var(--line); background: white; border-radius: 12px}
+.toggle-done .ico {line-height: 1}
+.title-row #menu-btn {background: var(--deep); color: white; border-color: transparent}
+.quick, .month, .budget-overview, #credit-home, .bonus-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.quick {padding: 10px 12px; gap: 10px}
+.quick select, .quick input:not([type=checkbox]), .bonus-field :is(input, select), .modal input[type=password],
+:is(#salary-dialog,#deposit-dialog) input {
+  background: var(--surface); color: var(--ink); border: 1px solid #cfdcd7; border-radius: 10px;
+}
+.quick #q-add, .quick button#q-add, .fab:not(.fab-mic), .btn-primary {background: var(--deep); color: white}
+.quick button#q-add {width: auto; padding: 0 16px; font-size: .9rem; font-weight: 600}
+
+#credit-home {padding: clamp(18px, 2.6vw, 32px)}
+#credit-home h2, .budget-overview h2, .month-title, .bonus-bar h2, .modal h2, #salary-title, #deposit-title {
+  color: var(--ink); font-weight: 650; letter-spacing: -.035em; line-height: 1.2;
+}
+#credit-home h2 {font-size: clamp(1.35rem, 2.5vw, 1.8rem)}
+#credit-home h3, .bonus-card h3 {font-weight: 620; letter-spacing: -.015em}
+.ch-month-nav {padding: 2px; border-radius: 12px; background: var(--surface)}
+#credit-home .ch-month-nav :is(button,select) {border: 0; background: transparent; padding: 0 8px; font-weight: 550}
+.ch-lead {align-items: stretch; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px}
+.ch-money, .ch-income {border-radius: 16px; padding: clamp(16px, 2.5vw, 26px)}
+.ch-money {background: var(--deep); color: #fff}
+#ch-cash, #ch-net, .bonus-highlight {letter-spacing: -.045em; font-weight: 620}
+#ch-cash {font-size: clamp(1.85rem, 4vw, 2.9rem); margin: 8px 0 4px; overflow-wrap: anywhere}
+#ch-cash.negative {color: #ffc2b0}
+#ch-cash-note, .ch-money .cash-details p {color: #d3e6e0}
+#credit-home .ch-money summary {color: #bbf1dc}
+.ch-income {background: var(--surface)}
+#ch-net {font-size: clamp(1.4rem, 2.8vw, 2rem)}
+.ch-income li {padding: 6px 0; border-top: 1px solid var(--line); align-items: baseline}
+#credit-home summary, .modal summary {list-style: none; width: fit-content}
+#credit-home summary::-webkit-details-marker, .modal summary::-webkit-details-marker {display: none}
+#credit-home summary::after, .modal summary::after {
+  content: ''; display: inline-block; vertical-align: .2em; width: 6px; height: 6px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; margin-left: .6em; transform: rotate(45deg);
+}
+#credit-home details[open] > summary::after, .modal details[open] > summary::after {vertical-align: 0; transform: rotate(225deg)}
+.ch-savings, .ch-debt, .ch-payments {margin-top: 20px; padding-top: 20px}
+.ch-transfers {margin: 12px 0; line-height: 1.45}
+.ch-transfers :is(th,td) {padding: 9px 5px}
+.ch-transfers tbody tr {border-top: 1px solid var(--line)}
+.ch-transfers tfoot {background: var(--surface)}
+#credit-home :is(#ch-open,#ch-trend) {color: var(--green); background: var(--green-soft); border: 0; border-radius: 10px; padding-inline: 14px; font-weight: 570}
+#ch-balance > div {background: var(--surface); border-radius: 12px; padding: 12px 14px}
+
+.budget-overview {padding: clamp(16px, 2.5vw, 26px)}
+.budget-overview h2 {font-size: 1.25rem}
+.hero-mini {grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; padding-top: 14px}
+.hero-mini small {font-size: .8rem; color: var(--muted)}
+.budget-overview .hero-mini b {font-weight: 620; font-size: clamp(1.1rem, 2.5vw, 1.6rem); letter-spacing: -.035em}
+.hm-more {display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--surface)}
+.hm-more .ui-icon {width: 15px}
+.month-head {padding: 20px 22px 14px}
+.month-body {padding: 0 14px 14px}
+.month-title {font-size: 1.35rem}
+.period-head h2, .sec-title h3, .dr-sec h4, .modal label {text-transform: none; letter-spacing: 0}
+.period-head {padding: 12px 10px; background: var(--surface); border-radius: 12px; gap: 8px}
+.period-head h2 {font-size: .94rem; font-weight: 600; color: var(--ink)}
+.period-head h2 span {font-size: .8rem; color: var(--muted)}
+.sec-title {padding-top: 14px}
+.sec-title h3, .sec-title .sum {color: var(--muted); font-size: .8rem}
+.row-main {min-height: 48px}
+.row + .row {border-top: 1px solid var(--line); border-radius: 0}
+.row .name-input, .row .amount-input {font-size: .96rem}
+.row-meta {line-height: 1.5}
+.add-btn, .mm-toggle {color: var(--green)}
+@media (min-width: 701px) {.period + .period {border-top: 0}}
+
+.drawer {width: min(94vw, 370px); border-radius: 22px 0 0 22px; background: var(--bg)}
+.dr-head {padding: 20px; align-items: center}
+.dr-head b {font-size: 1.3rem; letter-spacing: -.035em}
+.dr-close {width: 44px; height: 44px}
+.dr-scroll {padding: 0 14px 22px}
+.dr-sec {padding: 14px 0 0}
+.dr-sec + .dr-sec {border: 0}
+.dr-sec h4 {color: var(--muted); font-size: .82rem; padding: 0 10px 6px}
+.dr-item {min-height: 46px; background: var(--card); border-radius: 0; padding: 9px 12px; line-height: 1.4}
+.dr-item + .dr-item {border-top: 1px solid var(--line)}
+.dr-sec h4 + .dr-item {border-radius: 14px 14px 0 0}
+.dr-item:last-of-type {border-radius: 0 0 14px 14px}
+.dr-sec h4 + .dr-item:last-of-type {border-radius: 14px}
+.dr-item > span:first-child {color: var(--green)}
+.dr-item:hover {background: var(--green-soft)}
+.modal, #salary-dialog, #deposit-dialog, #credit-panel, #loan-calendar {border-radius: 20px; border: 1px solid var(--line)}
+.modal, #salary-dialog, #deposit-dialog {padding: clamp(18px, 4vw, 28px); line-height: 1.55}
+.modal h2, #salary-title, #deposit-title {font-size: 1.4rem}
+.modal .sub, :is(#salary-form,#deposit-form) p, .bonus-note {color: var(--muted); font-size: .9rem; line-height: 1.55; margin: 10px 0 14px}
+.modal label, :is(#salary-dialog,#deposit-dialog) label, .bonus-field {font-size: .87rem; font-weight: 550; color: var(--ink)}
+:is(#salary-dialog,#deposit-dialog) input {padding: 10px 12px; width: 100%}
+:is(#salary-dialog,#deposit-dialog) footer {margin-top: 18px}
+:is(#salary-dialog,#deposit-dialog) footer button:last-child {color: white; background: var(--deep); border-color: transparent}
+.bonus-overlay {background: var(--bg)}
+.bonus-bar {margin: 10px 0 18px}
+.bonus-bar h2 {font-size: clamp(1.4rem, 4vw, 2rem)}
+.bonus-close {font: inherit; font-size: .9rem; color: var(--ink)}
+.bonus-card {padding: clamp(16px, 3vw, 26px); color: var(--ink)}
+.bonus-grid {gap: 16px}
+.bonus-highlight {color: var(--green)}
+.bonus-table th {color: var(--muted); font-weight: 550}
+.bonus-table tr.selected {background: var(--green-soft)}
+@media (max-width: 640px) {
+  .title-row {gap: 4px}
+  .title-row .ch-month-nav {padding: 0; background: transparent}
+  .title-row #menu-btn {border-radius: 13px}
+  #credit-home, .budget-overview, .month {margin-inline: 10px}
+  #credit-home {padding: 14px}
+  #credit-home:has(#ch-content[hidden]) {box-shadow: none; border-radius: 0}
+  .ch-lead {grid-template-columns: minmax(0,1fr); gap: 8px; margin-top: 12px}
+  .ch-savings, .ch-payments, .ch-debt {margin-top: 16px; padding-top: 16px}
+  .ch-transfers :is(th,td) {padding-inline: 2px}
+  .ch-income li {padding-block: 4px}
+  .hero-mini {gap: 6px 10px}
+  .month-head {padding: 16px 14px 12px}
+  .month-body {padding: 0 6px 8px}
+  .period-head {padding: 10px 8px}
+  .period-head h2 {font-size: .88rem}
+  .quick {padding: 18px 16px max(16px, env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0}
+  .quick input:not([type=checkbox]), .bonus-field :is(input,select) {font-size: 16px}
+  .sheet-head {align-items: center}
+  .sheet-head b {font-size: 1.2rem; letter-spacing: -.025em}
+  .fab > .ui-icon {width: 24px; height: 24px}
+}
+@media (max-width: 370px) {
+  .bonus-grid {grid-template-columns: 1fr}
+  .hero-mini {column-gap: 6px}
+  .hero-mini small {font-size: .74rem}
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .fab, .tbar i, .mbar i, .hm-more {transition: none}
+}
+
+/* Справка и выбор даты занимают одну строку, пока пользователь их не раскрыл. */
+.ch-money {display: flex; flex-wrap: wrap; align-content: flex-start; align-items: baseline; gap: 0 16px}
+.ch-money > :is(h3,strong,small), .ch-money > details[open] {flex-basis: 100%}
+.ch-money > details {min-width: 0; margin: 10px 0 0}
+.ch-money > details > summary {padding-block: 8px}
+.mobile-actions {display: none}
+@media (max-width: 640px) {
+  html {scroll-padding: 58px 0 76px}
+  body {padding-bottom: calc(78px + env(safe-area-inset-bottom))}
+  .mobile-actions {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    position: fixed; inset: auto 0 0; z-index: 40; padding: 8px 14px max(8px, env(safe-area-inset-bottom));
+    background: var(--card); border-top: 1px solid var(--line);
+  }
+  .mobile-actions .fab {position: static; height: 44px; margin: 0; border-radius: 12px; box-shadow: none}
+  .mobile-actions #fab {flex: 1; max-width: 24rem; width: auto; gap: 8px; font-size: 1rem; font-weight: 580}
+  .mobile-actions #fab .ui-icon {width: 18px; height: 18px}
+  .mobile-actions .fab-mic {width: 46px; background: var(--surface); border: 1px solid var(--line)}
+  body:is(.sheet-open,.drawer-open,.is-dragging) .mobile-actions {display: none}
+  .vtoast {bottom: calc(68px + env(safe-area-inset-bottom))}
+}
