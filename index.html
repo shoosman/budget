@@ -785,6 +785,7 @@
 /* Калькулятор годовой премии */
 .bonus-overlay{position:fixed;inset:0;z-index:1100;background:var(--bg,#f4f5f7);overflow-y:auto;display:none;padding:16px 14px 40px}
 .bonus-overlay.open{display:block}
+.bonus-overlay [hidden]{display:none!important}
 .bonus-inner{max-width:800px;margin:auto}
 .bonus-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
 .bonus-bar h2{margin:0;font-size:1.3rem}
@@ -876,7 +877,8 @@
     </div>
     <div class="dr-sec">
       <h4>Расчёты</h4>
-      <button class="dr-item" id="dr-bonus"><span>₽</span>Калькулятор премии</button>
+      <button class="dr-item" id="dr-bonus"><span>₽</span>Расчёт премии 2026</button>
+      <button class="dr-item" id="dr-bonus-universal"><span>₽</span>Расчёт премии</button>
     </div>
     <div class="dr-sec">
       <h4>Вид</h4>
@@ -993,17 +995,17 @@
 
 <div class="bonus-overlay" id="bonus-overlay" role="dialog" aria-modal="true" aria-label="Калькулятор премии">
   <div class="bonus-inner">
-    <div class="bonus-bar"><h2>Годовая премия</h2><button class="bonus-close" id="bonus-close">← Бюджет</button></div>
+    <div class="bonus-bar"><h2 id="bn-title">Расчёт премии 2026</h2><button class="bonus-close" id="bonus-close">← Бюджет</button></div>
     <div class="bonus-card"><h3>Период и зарплата</h3>
       <div class="bonus-grid">
-        <label class="bonus-field">Год выплаты<input id="bn-year" type="number" min="2025" max="2100" step="1"></label>
+        <label class="bonus-field">Год расчёта<input id="bn-year" type="number" min="2025" max="2100" step="1"></label>
         <label class="bonus-field">Оценка<select id="bn-rating"><option value="1">1,00</option><option value="1.15">1,15</option><option value="1.2">1,20</option><option value="1.3">1,30</option></select></label>
-        <label class="bonus-field">Оклад до повышения, ₽<input id="bn-old" type="number" min="0" step="500"></label>
-        <label class="bonus-field">Оклад после повышения, ₽<input id="bn-new" type="number" min="0" step="500"></label>
+        <label class="bonus-field" id="bn-old-field">Оклад до повышения, ₽<input id="bn-old" type="number" min="0" step="500"></label>
+        <label class="bonus-field"><span id="bn-new-label">Оклад после повышения, ₽</span><input id="bn-new" type="number" min="0" step="500"></label>
       </div>
       <label class="bonus-check"><input id="bn-raise" type="checkbox">В этом году был переход между окладами</label>
-      <label class="bonus-field">Дата повышения<input id="bn-raise-date" type="date"></label>
-      <p class="bonus-note">Оклады — до вычета налога. Если повышения в выбранном году не было, используется только новый оклад.</p>
+      <label class="bonus-field" id="bn-raise-field">Дата повышения<input id="bn-raise-date" type="date"></label>
+      <p class="bonus-note" id="bn-salary-note">Оклады — до вычета налога. Если повышения в выбранном году не было, используется только новый оклад.</p>
     </div>
     <div class="bonus-card"><h3>Коэффициенты</h3>
       <div class="bonus-grid">
@@ -1016,7 +1018,7 @@
       <p class="bonus-note">Коэффициент отработки: <strong id="bn-work-result">—</strong>. Формула: 1 − рабочие дни отпуска / рабочие дни года. Выходные не вычитаются. Базу рабочих дней можно менять согласно производственному календарю и внутренним правилам компании.</p>
       <p class="bonus-note">Дополнительный доход нужен для правильного определения ступени НДФЛ; предполагается, что он облагается по той же основной прогрессивной шкале.</p>
     </div>
-    <div class="bonus-card"><h3>Разовая доплата за 2025 год</h3>
+    <div class="bonus-card" id="bn-carry-card"><h3>Разовая доплата за 2025 год</h3>
       <label class="bonus-check"><input id="bn-carry" type="checkbox">Добавить невыплаченную часть за 2025 год (только в расчёте 2026 года)</label>
       <div class="bonus-grid">
         <label class="bonus-field">Дата начала работы<input id="bn-start" type="date"></label>
@@ -1036,7 +1038,7 @@
       <div class="bn-ratings" id="bn-ratings"></div>
       <div class="bn-ratings-actions"><button type="button" class="bn-add" id="bn-rating-add">+ оценка</button><button type="button" class="bn-reset" id="bn-rating-reset">вернуть 1,00 / 1,15 / 1,20 / 1,30</button></div>
     </div>
-    <p class="bonus-note">Предварительный расчёт. Формула предполагает, что годовая премия = среднемесячный оклад за год × грейд × прибыль × оценка × отработка. Разовая доплата рассчитывается отдельно. Настройки автоматически сохраняются вместе с бюджетом и синхронизируются с ним.</p>
+    <p class="bonus-note" id="bn-formula-note">Предварительный расчёт. Формула предполагает, что годовая премия = среднемесячный оклад за год × грейд × прибыль × оценка × отработка. Разовая доплата рассчитывается отдельно. Настройки автоматически сохраняются вместе с бюджетом и синхронизируются с ним.</p>
   </div>
 </div>
 <script>
@@ -2256,6 +2258,44 @@ document.getElementById('hero-mini').addEventListener('click', ()=>{
 const BONUS_DEFAULT_RATINGS = [1, 1.15, 1.2, 1.3];
 const BONUS_DEFAULTS = {ratings:BONUS_DEFAULT_RATINGS,year:2026,rating:1.15,old:206500,newSalary:265000,raise:true,raiseDate:'2026-07-01',grade:1.4,profit:2.5,leaveDays:15,workingDays:247,other:0,carry:true,start:'2025-11-19',profit25:2.3};
 const bonusIDs = {year:'bn-year',rating:'bn-rating',old:'bn-old',newSalary:'bn-new',raise:'bn-raise',raiseDate:'bn-raise-date',grade:'bn-grade',profit:'bn-profit',leaveDays:'bn-leave',workingDays:'bn-days',other:'bn-other',carry:'bn-carry',start:'bn-start',profit25:'bn-profit25'};
+// Настройки исторического расчёта и универсального калькулятора не пересекаются.
+let bonusMode = '2026';
+function bonusLegacyFuture(){
+  const c=state.bonusConfig;
+  return c && Number(c.year)>=2027 ? c : null;
+}
+function bonusYear(value){
+  return Math.max(2027,Math.min(2100,Math.round(Number(value)||2027)));
+}
+function bonusUniversalDefaults(){
+  const archive=bonusLegacyFuture() ? BONUS_DEFAULTS : {...BONUS_DEFAULTS,...(state.bonusConfig||{})};
+  const year=bonusYear(new Date().getFullYear());
+  return {year,rating:archive.rating,ratings:[...archive.ratings],old:archive.newSalary,newSalary:archive.newSalary,raise:false,raiseDate:year+'-07-01',grade:archive.grade,profit:archive.profit,leaveDays:0,workingDays:247,other:0};
+}
+function bonusConfig(){
+  if(bonusMode==='2026'){
+    const saved=bonusLegacyFuture()?{}:(state.bonusConfig||{});
+    return {...BONUS_DEFAULTS,...saved,year:2026};
+  }
+  const c={...bonusUniversalDefaults(),...(state.bonusConfigUniversal||bonusLegacyFuture()||{})};
+  c.year=bonusYear(c.year);
+  if(!c.raiseDate || !c.raiseDate.startsWith(c.year+'-')){c.raise=false;c.raiseDate=c.year+'-07-01';}
+  delete c.carry;delete c.start;delete c.profit25;
+  return c;
+}
+function bonusStore(c){
+  if(bonusMode==='2026'){
+    // Старое приложение могло уже сохранить расчёт будущего года.
+    if(bonusLegacyFuture() && !state.bonusConfigUniversal){
+      const {carry,start,profit25,...future}=bonusLegacyFuture();
+      state.bonusConfigUniversal=future;
+    }
+    state.bonusConfig={...c,year:2026};
+  }else{
+    const {carry,start,profit25,...future}=c;
+    state.bonusConfigUniversal={...future,year:bonusYear(future.year)};
+  }
+}
 const bonusMoney = v => Math.round(v).toLocaleString('ru-RU')+' ₽';
 function bonusDays(a,b){return Math.max(0,(Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);}
 function bonusAnnualTax(amount){
@@ -2269,7 +2309,7 @@ function bonusCalculate(c,rating){
   const start=year+'-01-01',end=(year+1)+'-01-01';
   const days=bonusDays(start,end);
   const old=Math.max(0,+c.old||0),fresh=Math.max(0,+c.newSalary||0);
-  const split= c.raise ? Math.min(days,Math.max(0,bonusDays(start,c.raiseDate))) : 0;
+  const split= c.raise && c.raiseDate && Number.isFinite(bonusDays(start,c.raiseDate)) ? Math.min(days,Math.max(0,bonusDays(start,c.raiseDate))) : 0;
   const weighted=(split*old+(days-split)*fresh)/days;
   const grade=Math.max(0,+c.grade||0),profit=Math.max(0,+c.profit||0);
   const workingDays=Math.max(1,Number(c.workingDays)||247);
@@ -2288,18 +2328,21 @@ function bonusCalculate(c,rating){
 const fmtRating = x => (Math.round(x*1000)/1000).toFixed(2).replace(/0$/,'').replace(/\.$/,'').replace('.',',').replace(/^(\d+)$/,'$1,00').replace(/,(\d)$/,',$10');
 function parseRating(s){ const n = parseFloat(String(s).replace(',','.').replace(/[^\d.]/g,'')); return isFinite(n) && n > 0 && n <= 10 ? Math.round(n*1000)/1000 : null; }
 function bonusRatings(){
-  const src = (state.bonusConfig && Array.isArray(state.bonusConfig.ratings) && state.bonusConfig.ratings.length) ? state.bonusConfig.ratings : BONUS_DEFAULT_RATINGS;
-  return [...new Set(src.map(Number).filter(x=>isFinite(x) && x>0))].sort((a,b)=>a-b);
+  const saved=bonusConfig().ratings;
+  const src=Array.isArray(saved)&&saved.length?saved:BONUS_DEFAULT_RATINGS;
+  const list=[...new Set(src.map(Number).filter(x=>isFinite(x) && x>0))].sort((a,b)=>a-b);
+  return list.length?list:BONUS_DEFAULT_RATINGS.slice();
 }
-function bonusSaveRatings(list){
-  const c = {...BONUS_DEFAULTS, ...(state.bonusConfig||{})};
+function bonusSaveRatings(list,selected=null){
+  const c = bonusRead();
+  if(selected!==null)c.rating=selected;
   c.ratings = [...new Set(list)].sort((a,b)=>a-b);
   if(!c.ratings.length) c.ratings = BONUS_DEFAULT_RATINGS.slice();
   /* выбранная оценка исчезла из списка — берём ближайшую */
   if(!c.ratings.some(x=>Math.abs(x - +c.rating) < 1e-9)){
     c.rating = c.ratings.reduce((a,b)=> Math.abs(b - +c.rating) < Math.abs(a - +c.rating) ? b : a);
   }
-  state.bonusConfig = c;
+  bonusStore(c);
   scheduleSave();
   bonusFillRatingSelect();
   bonusRenderRatingEditor();
@@ -2307,7 +2350,7 @@ function bonusSaveRatings(list){
 }
 function bonusFillRatingSelect(){
   const sel = document.getElementById('bn-rating');
-  const cur = +(state.bonusConfig && state.bonusConfig.rating != null ? state.bonusConfig.rating : BONUS_DEFAULTS.rating);
+  const cur = +(bonusConfig().rating ?? BONUS_DEFAULTS.rating);
   const list = bonusRatings();
   sel.innerHTML = list.map(x=>'<option value="'+x+'">'+fmtRating(x)+'</option>').join('');
   const pick = list.reduce((a,b)=> Math.abs(b-cur) < Math.abs(a-cur) ? b : a, list[0]);
@@ -2333,8 +2376,7 @@ function bonusRenderRatingEditor(){
       if(v === null){ inp.value = fmtRating(x); chip.classList.remove('invalid'); return; }
       const next = bonusRatings(); next[i] = v;
       /* если меняли выбранную оценку — она остаётся выбранной с новым значением */
-      if(Math.abs(x-cur) < 1e-9){ state.bonusConfig = {...BONUS_DEFAULTS, ...(state.bonusConfig||{}), rating: v}; }
-      bonusSaveRatings(next);
+      bonusSaveRatings(next, Math.abs(x-cur) < 1e-9 ? v : null);
     });
     inp.addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ e.preventDefault(); inp.blur(); } });
     del.addEventListener('click', (e)=>{
@@ -2359,23 +2401,37 @@ document.getElementById('bn-rating-add').addEventListener('click', ()=>{
 document.getElementById('bn-rating-reset').addEventListener('click', ()=>bonusSaveRatings(BONUS_DEFAULT_RATINGS.slice()));
 
 function bonusRead(){
-  const c={...BONUS_DEFAULTS,...(state.bonusConfig||{})};
+  const c=bonusConfig();
   for(const [key,id] of Object.entries(bonusIDs)){
+    if(bonusMode!=='2026' && ['carry','start','profit25'].includes(key))continue;
     const e=document.getElementById(id);
     c[key]=e.type==='checkbox'?e.checked:(e.type==='date'?e.value:Number(e.value));
+  }
+  c.year=bonusMode==='2026'?2026:bonusYear(c.year);
+  if(bonusMode!=='2026' && (!c.raiseDate || !c.raiseDate.startsWith(c.year+'-'))){
+    c.raiseDate=c.year+'-07-01';
   }
   return c;
 }
 function bonusRender(){
   const c=bonusRead(),r=bonusCalculate(c,+c.rating);
-  document.getElementById('bn-carry').disabled=(c.year!==2026);
+  const historical=bonusMode==='2026';
+  document.getElementById('bn-carry').disabled=!historical;
+  document.getElementById('bn-carry-card').hidden=!historical;
   document.getElementById('bn-raise-date').disabled=!c.raise;
   document.getElementById('bn-old').disabled=!c.raise&&!c.carry;
-  document.getElementById('bn-profit25').disabled=c.year!==2026||!c.carry;
-  document.getElementById('bn-start').disabled=c.year!==2026||!c.carry;
+  document.getElementById('bn-old-field').hidden=!historical&&!c.raise;
+  document.getElementById('bn-raise-field').hidden=!historical&&!c.raise;
+  document.getElementById('bn-new-label').textContent=historical||c.raise?'Оклад после повышения, ₽':'Месячный оклад, ₽';
+  document.getElementById('bn-profit25').disabled=!historical||!c.carry;
+  document.getElementById('bn-start').disabled=!historical||!c.carry;
+  const date=document.getElementById('bn-raise-date');
+  date.min=c.year+'-01-01';date.max=c.year+'-12-31';
   document.getElementById('bn-work-result').textContent=(1-Math.min(Math.max(0,+c.leaveDays||0),Math.max(1,+c.workingDays||247))/Math.max(1,+c.workingDays||247)).toFixed(4).replace('.',',');
   document.getElementById('bn-net').textContent=bonusMoney(r.net);
-  const rows=[['Премия за '+c.year+' до НДФЛ',r.annualGross],['Доплата за 2025 ('+r.carryDays+' дн.)',r.carryGross],['Всего начислено',r.gross],['НДФЛ именно с премии',-r.tax],['Зарплата и другой доход за год (для НДФЛ)',r.salaryGross]];
+  const rows=[['Премия за '+c.year+' до НДФЛ',r.annualGross]];
+  if(historical)rows.push(['Доплата за 2025 ('+r.carryDays+' дн.)',r.carryGross],['Всего начислено',r.gross]);
+  rows.push(['НДФЛ именно с премии',-r.tax],['Зарплата и другой доход за год (для НДФЛ)',r.salaryGross]);
   document.getElementById('bn-breakdown').innerHTML=rows.map(([n,v])=>'<span>'+n+'</span><span class="value">'+bonusMoney(v)+'</span>').join('');
   document.getElementById('bn-scenarios').innerHTML=bonusRatings().map(x=>{
     const q=bonusCalculate(c,x);
@@ -2386,13 +2442,22 @@ function bonusRender(){
     ch.classList.toggle('selected', v !== null && Math.abs(v - +c.rating) < 1e-9);
   });
 }
-function bonusOpen(){
-  const c={...BONUS_DEFAULTS,...(state.bonusConfig||{})};
+function bonusOpen(mode='2026'){
+  bonusMode=mode;
+  const historical=mode==='2026';
+  const c=bonusConfig();
+  const title=historical?'Расчёт премии 2026':'Расчёт премии';
+  document.getElementById('bn-title').textContent=title;
+  document.getElementById('bonus-overlay').setAttribute('aria-label',title);
+  const year=document.getElementById('bn-year');
+  year.readOnly=historical;year.min=historical?'2026':'2027';year.max=historical?'2026':'2100';
+  document.getElementById('bn-salary-note').textContent=historical?'Оклады — до вычета налога. Если повышения в выбранном году не было, используется только новый оклад.':'Оклад — до вычета налога. Если в году менялся оклад, включите переключатель и укажите дату перехода. Число рабочих дней уточняйте для выбранного года.';
+  document.getElementById('bn-formula-note').textContent='Предварительный расчёт. Годовая премия = среднемесячный оклад за год × грейд × прибыль × оценка × отработка. '+(historical?'Разовая доплата рассчитывается отдельно. ':'Расчёт НДФЛ предполагает выплату в том же году и использует указанную в форме налоговую шкалу. ')+'Настройки автоматически сохраняются вместе с бюджетом и синхронизируются с ним.';
   bonusFillRatingSelect();
   for(const [key,id] of Object.entries(bonusIDs)){
     const el=document.getElementById(id);
     if(key==='rating') continue;
-    if(el.type==='checkbox')el.checked=!!c[key];else el.value=c[key];
+    if(el.type==='checkbox')el.checked=!!c[key];else el.value=c[key]??'';
   }
   bonusRenderRatingEditor();
   document.getElementById('bonus-overlay').classList.add('open');
@@ -2403,13 +2468,22 @@ function bonusClose(){
   document.getElementById('bonus-overlay').classList.remove('open');
   document.body.style.overflow='';
 }
-document.getElementById('dr-bonus').addEventListener('click',()=>{closeDrawer();bonusOpen();});
+document.getElementById('dr-bonus').addEventListener('click',()=>{closeDrawer();bonusOpen('2026');});
+document.getElementById('dr-bonus-universal').addEventListener('click',()=>{closeDrawer();bonusOpen('universal');});
 document.getElementById('bonus-close').addEventListener('click',bonusClose);
 Object.values(bonusIDs).forEach(id=>document.getElementById(id).addEventListener('change',()=>{
   const c=bonusRead();
-  if(c.year!==2026)c.carry=false;
-  if(c.year!==2026&&c.raiseDate.slice(0,4)!==String(c.year)){c.raise=false;c.raiseDate=c.year+'-07-01';}
-  state.bonusConfig=c;scheduleSave();bonusRender();
+  if(bonusMode!=='2026'){
+    const year=document.getElementById('bn-year');
+    const date=document.getElementById('bn-raise-date');
+    if(id==='bn-year' && !date.value.startsWith(c.year+'-')){
+      c.raise=false;
+      document.getElementById('bn-raise').checked=false;
+    }
+    year.value=c.year;
+    date.value=c.raiseDate;
+  }
+  bonusStore(c);scheduleSave();bonusRender();
 }));
 
 /* ---------- боковое меню ---------- */
