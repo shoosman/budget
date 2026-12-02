@@ -10,12 +10,41 @@
   const currentMonth=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0');
   function load(){const raw=localStorage.getItem(key);plan=raw?CreditPlan.validate(JSON.parse(raw)):null;}
   let homeDate,homeRun;
+  function cashBreakdown(run,date){
+    const index=run.months.findIndex(m=>m.m===date.slice(0,7));
+    const line=(label,amount)=>'<div class="cash-line"><span>'+label+'</span><b>'+money(amount)+'</b></div>';
+    function monthLines(ledger,until){
+      const events=ledger.events.filter(e=>e.date<=until);
+      const groups=new Map();
+      for(const e of events){
+        const label=e.sign>0?'Поступления':e.id.startsWith('due:')?'Обязательные платежи по кредитам':e.id.startsWith('extra:')?'Досрочные платежи':'Прочие расходы';
+        if(!groups.has(label))groups.set(label,[]);
+        groups.get(label).push(e);
+      }
+      let html=line('На начало месяца',ledger.startCash);
+      for(const [label,rows] of groups){
+        const total=rows.reduce((sum,e)=>sum+e.sign*e.amount,0);
+        html+='<details><summary>'+label+' · '+money(total)+'</summary>'+rows.map(e=>
+          line(dateLabel(e.date)+' · '+esc(e.label)+' · '+(e.actual===null?'план':'факт'),e.sign*e.amount)).join('')+'</details>';
+      }
+      if(!events.length)html+='<p>С начала месяца по выбранную дату операций нет.</p>';
+      return html+line('Остаток на '+dateLabel(until),events.at(-1)?.cash??ledger.startCash);
+    }
+    const previous=run.months[index-1];
+    let html=monthLines(run.months[index],date);
+    if(previous){
+      const last=new Date(Date.UTC(+previous.m.slice(0,4),+previous.m.slice(5),0)).toISOString().slice(0,10);
+      html+='<details><summary>Откуда остаток на начало месяца · '+monthName(previous.m)+'</summary>'+monthLines(previous,last)+'</details>';
+    }
+    return html+'<p>Расчёт включает только операции кредитного плана. Для каждой операции берётся введённый факт или, пока его нет, сумма по плану.</p>';
+  }
   function homeBalance(){
     const snapshot=CreditPlan.balanceAt(homeRun,homeDate,byId('ch-group').value);
     const boxes=[['Основной долг',snapshot.debt,'На начало месяца '+money(snapshot.start)+' · уменьшился на '+money(snapshot.principal)],
       ['Осталось выплатить',snapshot.future,'Включая проценты '+money(snapshot.futureInterest)],
-      ['Деньги по плану',snapshot.cash,'После всех операций до конца выбранного дня']];
+      ['Деньги по плану',snapshot.cash,'По операциям кредитного плана на '+dateLabel(homeDate)]];
     byId('ch-balance').innerHTML=boxes.map(([k,v,n])=>'<div><small>'+k+'</small><b>'+money(v)+'</b><small>'+n+'</small></div>').join('');
+    byId('ch-cash-detail').innerHTML=cashBreakdown(homeRun,homeDate);
     const ledger=homeRun.months.find(m=>m.m===homeMonth);
     const dates=[...new Set([homeMonth+'-01',...ledger.events.map(e=>e.date),byId('ch-date').max])].sort();
     byId('ch-days').innerHTML=dates.map(d=>'<button type="button" data-day="'+d+'" aria-label="Остатки на '+dateLabel(d)+'" aria-pressed="'+(homeDate===d)+'">'+d.slice(-2)+'.'+d.slice(5,7)+'</button>').join('');
@@ -239,10 +268,11 @@
       ['Уплачено процентов с начала месяца',snapshot.interest,'По выбранным кредитам с учётом плана и факта']
     ];
     get('cp-totals').innerHTML=cards.map(([label,value,note])=>'<div><small>'+label+'</small><b>'+money(value)+'</b><small>'+note+'</small></div>').join('');
+    get('cp-cash-detail').innerHTML=cashBreakdown(view,asOf);
     const next=snapshot.nextPayment;
     get('cp-upcoming').textContent=next?'Следующий платёж: '+dateLabel(next.date)+' · '+next.label+' · '+money(next.amount):'Впереди платежей по выбранным кредитам нет.';
-    const index=view.months.findIndex(v=>v.m===month);
-    get('cp-trend').innerHTML=view.months.slice(index,index+6).map(m=>{
+    const endYear=Math.max(2027,Number(month.slice(0,4)));
+    get('cp-trend').innerHTML=view.months.filter(m=>m.m>=month && m.m<=endYear+'-12').map(m=>{
       const end=m.balances.filter(b=>snapshot.loans.has(b.id)).reduce((s,b)=>s+b.balance,0);
       const width=opening?Math.min(100,100*end/opening):0;
       return '<button type="button" data-month="'+m.m+'"><span>'+monthName(m.m)+'</span><b>'+money(end)+'</b><i style="width:'+width+'%"></i></button>';

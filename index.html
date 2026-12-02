@@ -317,7 +317,6 @@
 
   /* ---------- footer bar ---------- */
   .footbar{max-width:1060px;margin:26px auto 0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-  .hint{color:var(--muted);font-size:.78rem;max-width:520px;line-height:1.45}
   .reset-btn{
     border:1px solid var(--line);background:#fff;color:var(--muted);font:inherit;font-size:.8rem;
     padding:7px 14px;border-radius:9px;cursor:pointer;
@@ -561,7 +560,6 @@
     /* низ страницы */
     .add-month{padding:0 12px;margin-top:10px;flex-direction:column;gap:6px}
     .footbar{padding:0 12px;margin-top:14px}
-    .hint{display:none}
     .footbar > div{gap:6px}
     .reset-btn{padding:9px 12px}
     .warnbar,.updatebar,.empty{margin-left:12px;margin-right:12px}
@@ -841,6 +839,11 @@
 
 .ch-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:14px 0}.ch-controls label{display:grid;gap:3px;font-size:.86rem}
 .ch-controls input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px;color:inherit;background:var(--card)}
+.cash-details{margin:10px 0;font-size:.88rem}
+.cash-details summary{cursor:pointer;color:var(--green)}
+.cash-details .cash-line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 0}
+.cash-line strong,.cash-line b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.cash-details details{padding-left:12px}.cash-details p{color:var(--muted);margin:8px 0}
 #ch-balance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #ch-balance>div{background:var(--bg);border-radius:12px;padding:12px}#ch-balance>div:first-child{background:var(--green-soft)}
 #ch-balance b,#ch-balance small{display:block}#ch-balance b{font-size:clamp(16px,2.4vw,25px);font-variant-numeric:tabular-nums;margin:4px 0}
@@ -963,7 +966,7 @@
   <header><h2 id="ch-title">Зарплата и кредиты</h2><div class="ch-month-nav"><button id="ch-prev" aria-label="Предыдущий месяц">←</button><select id="ch-month" aria-label="Месяц бюджета"></select><button id="ch-next" aria-label="Следующий месяц">→</button></div></header>
   <div id="ch-empty"><p id="ch-empty-message">Загрузите план с этого устройства или получите его с телефона.</p><button id="ch-setup">Подключить план</button></div>
   <div id="ch-content" hidden><div class="ch-controls"><label>Остатки на конец дня<input id="ch-date" type="date"></label><label>Группа кредитов<select id="ch-group"><option value="all">Все кредиты</option><option value="ordinary">Обычные</option><option value="education">Образовательные</option></select></label></div>
-  <div id="ch-days" aria-label="Быстрый выбор дня"></div><div id="ch-balance"></div><p id="ch-next-due"></p>
+  <div id="ch-days" aria-label="Быстрый выбор дня"></div><div id="ch-balance"></div><details class="cash-details"><summary>Из чего сложился остаток денег</summary><div id="ch-cash-detail"></div></details><p id="ch-next-due"></p>
   <div class="ch-grid"><section><small>Зарплата за месяц на руки</small><strong id="ch-net"></strong><ul id="ch-pays"></ul></section><section><small>Обязательные платежи за месяц</small><strong id="ch-total"></strong><ul id="ch-dues"></ul></section></div>
   <footer><span id="ch-extra"></span><button id="ch-open">Календарь погашения →</button></footer><small id="ch-sync-state" role="status"></small></div>
 </section>
@@ -971,7 +974,6 @@
 
 
 <div class="footbar">
-  <p class="hint">Строки можно перетаскивать за «⋮» — внутри списка и между половинами месяца. Через ✎ у строки: комментарий, пометка ★ «постоянный» и частичная оплата. «↶ отменить» (или Ctrl+Z) возвращает последнее действие — удаление, перетаскивание, правку. Изменения сохраняются автоматически; «☁ Синхронизация» связывает телефон и компьютер через ваш GitHub.</p>
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <span class="cloud-status" id="cloud-status"></span>
     <span class="save-note" id="save-note"></span>
@@ -2885,7 +2887,7 @@ if('serviceWorker' in navigator && !window.Android){
       <div class="cp-scope"><label>Кредиты<select id="cp-scope"><option value="ordinary">Обычные кредиты</option><option value="all">Все кредиты</option><option value="education">Образовательные</option></select></label><label>На конец дня<input id="cp-asof" type="date"></label></div>
       <small id="cp-asof-label"></small><strong id="cp-debt"></strong><p id="cp-movement"></p>
       <div class="cp-progress" aria-hidden="true"><i id="cp-progress"></i></div>
-      <div id="cp-totals"></div><p id="cp-upcoming"></p>
+      <div id="cp-totals"></div><details class="cash-details"><summary>Из чего сложился остаток денег</summary><div id="cp-cash-detail"></div></details><p id="cp-upcoming"></p>
     </section>
     <details id="cp-outlook"><summary>Как будет меняться долг по месяцам</summary><div id="cp-trend"></div></details>
     <p id="cp-release"></p>
