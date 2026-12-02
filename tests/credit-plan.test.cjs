@@ -38,3 +38,13 @@ test('частичная оплата и пропуск повышают сле�
 test('некорректный порядок графика отклоняется',()=>{
   const p=fixture();p.loans[0].rows.reverse();assert.throws(()=>validate(p));
 });
+test('изменение оклада с февраля сохраняет январь и введённый факт',()=>{
+  const p=fixture();
+  const before=run(p);
+  p.config.salaries={'2031-02':5000};p.facts['salary:2031-02-05']=2200;
+  const after=run(p);
+  assert.deepEqual(after[0],before[0]);
+  const feb=after[1].events.filter(e=>e.id.startsWith('salary:'));
+  assert.deepEqual(feb.map(e=>e.amount),[2200,2500]);
+  assert.equal(after[1].gain,700);
+});

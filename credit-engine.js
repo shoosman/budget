@@ -16,6 +16,8 @@ const CreditPlan = (() => {
     check([c.first,c.start,c.raiseFrom].every(month) && c.first <= c.start && c.start <= c.raiseFrom && date(c.bonusDate) && c.bonusDate >= c.first+'-01');
     check(['gross','raisePct','share','roll','extra','bonus','cash'].every(k => number(c[k]) && (k==='cash'||c[k]>=0)));
     check(c.share<=100 && c.roll<=100 && ['release','rate'].includes(c.strategy));
+    const history=c.salaries??{};
+    check(typeof history==='object' && !Array.isArray(history) && Object.entries(history).every(([m,v])=>month(m) && m>=c.start && number(v) && v>=0));
     const ids=new Set();
     for(const l of p.loans){
       check(typeof l.id==='string' && /^[a-zA-Z0-9_-]+$/.test(l.id) && !ids.has(l.id) && typeof l.name==='string' && typeof l.edu==='boolean');
@@ -36,6 +38,7 @@ const CreditPlan = (() => {
   }
   function simulate(p, strategy, annualTax, forecast = false) {
     const c=p.config, months=[], facts=p.facts;
+    const changes=Object.keys(c.salaries??{}).sort();
     const loans=p.loans.map(l=>({...l, balance:l.opening, interest:0, arrears:0, index:0, last:l.asOf, closed:null,
       regular:l.rows.find(r=>r[0]>=c.start+'-01')?.[1] || l.rows[0][1]}));
     let cash=c.cash, totalInterest=0, grossY=0, baseY=0;
@@ -75,15 +78,17 @@ const CreditPlan = (() => {
         e.balance=l.balance;e.arrears=l.arrears;return e;
       }
       function schedule(d,order,fn){queue.push({d,order,fn});}
+      const effective=changes.filter(from=>from<=m).at(-1);
+      const salary=effective ? c.salaries[effective] : c.gross;
+      const scenario=forecast && m>=c.raiseFrom && (!effective || effective<c.raiseFrom);
       if(m>=c.start)for(const [dd,share] of [['05',c.share],['20',100-c.share]]){
         const d=m+'-'+dd;
         schedule(d,0,()=>{
-          const baseGross=c.gross*share/100, gross=baseGross*(1+(m>=c.raiseFrom?c.raisePct/100:0));
+          const baseGross=c.gross*share/100, gross=salary*share/100*(scenario?1+c.raisePct/100:1);
           const net=(amount,ytd)=>round(amount-Math.round(annualTax(ytd+amount))+Math.round(annualTax(ytd)));
           const base=net(baseGross,baseY), forecastNet=net(gross,grossY);
           const e=entry('salary:'+d,d,'Зарплата на руки',forecastNet,1,{base});
-          if(e.actual!==null || forecast){actualSalary+=e.amount;baseConfirmed+=base;}
-          else unconfirmed+=Math.max(0,forecastNet-base);
+          actualSalary+=e.amount;baseConfirmed+=base;
           grossY+=gross;baseY+=baseGross;
         });
       }
