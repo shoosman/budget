@@ -876,6 +876,26 @@
 #credit-panel[data-mode=settings] #cp-calendar-view,#credit-panel[data-mode=calendar] #cp-config-view,#credit-panel[data-mode=calendar] #cp-sync-settings,#credit-panel[data-mode=calendar] #cp-transfer{display:none}
 #ch-sync-state{display:block;color:var(--muted);margin-top:5px}
 .ch-month-nav{display:flex;align-items:center;gap:4px}.ch-month-nav button{min-width:40px;min-height:40px}.ch-month-nav select{max-width:60vw}
+#loan-calendar{width:min(880px,96vw);max-width:100%;margin:auto;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink)}
+#loan-calendar::backdrop{background:#10241db3}
+#loan-calendar header,.lc-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px}
+#loan-calendar h2{margin:0;font-size:1.28rem}
+#loan-calendar button,#lc-year{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer}
+#lc-empty{padding:0 20px 20px}.lc-tools{padding-top:0;font-size:.86rem;color:var(--muted)}
+.lc-tools p{margin:0;max-width:48ch}.lc-tools label{white-space:nowrap}#lc-year{margin-left:4px}
+#lc-years{max-height:62dvh;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
+#lc-years h3{margin:0;padding:8px 20px;background:var(--green-soft);color:var(--green);font-size:1rem}
+#lc-years table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#lc-years th,#lc-years td{padding:9px 10px;text-align:right;font-size:.9rem}
+#lc-years thead th{color:var(--muted);font-size:.77rem;font-weight:600}#lc-years th:first-child{text-align:left;padding-left:20px}
+#lc-years tbody tr{border-top:1px solid var(--line)}#lc-years tbody tr:hover{background:var(--bg)}#lc-years td:last-child{padding-right:20px;font-weight:700}
+#lc-years button{border:0;padding:3px 0;color:var(--green);background:transparent;text-transform:capitalize;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+@media(max-width:650px){#loan-calendar header,.lc-tools{padding-left:12px;padding-right:12px}.lc-tools{flex-wrap:wrap;gap:8px}
+#lc-years table,#lc-years tbody{display:block}#lc-years thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#lc-years tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 6px;padding:9px 12px}
+#lc-years th:first-child,#lc-years td,#lc-years td:last-child{padding:0;text-align:left;font-size:.82rem}#lc-years td::before{content:attr(data-label);display:block;font-size:.7rem;font-weight:400;color:var(--muted)}
+#lc-years td:last-child{grid-row:1;grid-column:2/4;text-align:right;font-size:.97rem}#lc-years td:last-child::before{display:inline;margin-right:5px}
+#lc-years tbody th{align-self:center}#lc-years h3{padding:8px 12px}}
 </style>
 </head>
 <body>
@@ -909,6 +929,7 @@
     <div class="dr-sec">
       <h4>Расчёты</h4>
       <button class="dr-item" id="dr-salary"><span>₽</span>Изменить оклад</button>
+      <button class="dr-item" id="dr-loan-calendar"><span aria-hidden="true">▦</span>Календарь кредитов</button>
       <button class="dr-item" id="dr-credit"><span>⚙</span>Настройки кредитного плана</button>
       <button class="dr-item" id="dr-bonus"><span>₽</span>Расчёт премии 2026</button>
       <button class="dr-item" id="dr-bonus-universal"><span>₽</span>Расчёт премии</button>
@@ -2488,6 +2509,9 @@ document.getElementById('dr-hide-done').addEventListener('change', (e)=>{
 
 /* системная кнопка «Назад» в Android: сначала закрываем открытое */
 window.androidBack = function(){
+  for(const id of ['credit-panel','loan-calendar']){
+    const dialog=document.getElementById(id);if(dialog.open){dialog.close();return true;}
+  }
   if(document.getElementById('bonus-overlay').classList.contains('open')){ bonusClose(); return true; }
   if(document.body.classList.contains('drawer-open')){ closeDrawer(); return true; }
   if(document.getElementById('vtoast').classList.contains('show')){ document.getElementById('vtoast').classList.remove('show'); return true; }
@@ -2957,6 +2981,13 @@ if('serviceWorker' in navigator && !window.Android && /^https?:$/.test(location.
 <label>Оклад до НДФЛ, ₽<input name="gross" type="number" step=".01" min="0" required></label>
 <p>Оклад действует до следующего изменения. Обе выплаты и НДФЛ рассчитаются автоматически.</p>
 <p id="salary-log"></p><span id="salary-status" role="status"></span><footer><button type="button" id="salary-cancel">Закрыть</button><button>Сохранить</button></footer></form></dialog>
+<dialog id="loan-calendar" aria-labelledby="lc-title">
+  <header><h2 id="lc-title">Календарь кредитов</h2><form method="dialog"><button aria-label="Закрыть календарь">Закрыть</button></form></header>
+  <div id="lc-empty" hidden><p>Чтобы увидеть платежи по месяцам, загрузите свой план в настройках кредитов.</p><button id="lc-setup" type="button">Настройки кредитного плана</button></div>
+  <div id="lc-content"><div class="lc-tools"><p>Все кредиты, включая образовательные. В расчёте учтены отмеченные платежи. Остаток — основной долг на конец месяца.</p><label>Перейти к году <select id="lc-year"></select></label></div>
+    <div id="lc-years" tabindex="0" role="region" aria-label="Платежи по месяцам"></div>
+  </div>
+</dialog>
 <dialog id="credit-panel" aria-labelledby="cp-title">
   <header><div><small>Считалка / Планирование</small><h2 id="cp-title">Погашение кредитов</h2></div><button id="cp-close" aria-label="Закрыть раздел">Закрыть</button></header>
   <div id="cp-transfer" class="cp-tools"><label class="cp-import">Импорт плана<input id="cp-file" type="file" accept=".json,application/json"></label><button hidden id="cp-export">Скачать свой план</button></div>
@@ -2984,8 +3015,8 @@ if('serviceWorker' in navigator && !window.Android && /^https?:$/.test(location.
     <p>Остаток по плану включает ожидаемые поступления и только внесённые расходы. Для строк бюджета без точного дня используются даты начала соответствующей части зарплатного цикла.</p></details></div>
   </div>
 </dialog>
-<script src="credit-engine.js?v=15"></script>
-<script src="credit-sync.js?v=15"></script>
-<script src="credit-ui.js?v=15"></script>
+<script src="credit-engine.js?v=17"></script>
+<script src="credit-sync.js?v=17"></script>
+<script src="credit-ui.js?v=17"></script>
 </body>
 </html>

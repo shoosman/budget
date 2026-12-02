@@ -152,6 +152,7 @@
     selector.value=activeMonth;
     if(homeMonth!==activeMonth){chosenDate=null;lastPayment=null;}
     homeMonth=activeMonth;homeRun=run;
+    if(calendar.open)renderCalendar(run);
     const ledger=run?.months.find(m=>m.m===homeMonth);
     byId('ch-content').hidden=!ledger;byId('ch-empty').hidden=!!ledger;byId('ch-setup').hidden=!!plan;
     byId('ch-empty-message').textContent=plan?'За этот месяц нет кредитного графика. Записи бюджета приведены ниже.':'Подключите план для расчёта кредитов. Доходы и расходы месяца доступны ниже.';
@@ -325,14 +326,67 @@
     get('cp-sync-settings').open=settings;
   }
   get('cp-mode').onclick=()=>setMode(panel.dataset.mode!=='settings');
-  function openPlan(settings){
-    closeDrawer();month=activeMonth;panel.showModal();
+  function openPlan(settings,selectedMonth=activeMonth){
+    closeDrawer();month=selectedMonth;panel.showModal();
     try{
       load();
       render();
       setMode(settings||!plan);
       if(settings && plan)get('cp-settings').parentElement.open=true;
     }catch{message('Не удалось прочитать локальный план. Импортируйте его сохранённую копию.');}
+  };
+  const calendar=byId('loan-calendar'),yearSelect=byId('lc-year'),yearList=byId('lc-years');
+  const monthLabel=new Intl.DateTimeFormat('ru',{month:'long',timeZone:'UTC'});
+  function renderCalendar(run){
+    byId('lc-content').hidden=!run;byId('lc-empty').hidden=!!run;
+    if(!run)return;
+    const years=new Map(),headers=['По графику','Досрочно','Всего за месяц','Остаток долга'];
+    const last=run.loans.every(l=>l.closed)?run.loans.map(l=>l.closed.slice(0,7)).sort().at(-1):run.months.at(-1).m;
+    for(const period of run.months){
+      if(period.m>last)break;
+      const year=period.m.slice(0,4);
+      if(!years.has(year))years.set(year,[]);
+      let due=0,extra=0;
+      for(const e of period.events){
+        if(!e.loan)continue;
+        if(e.dueDate)due+=Math.round(e.amount*100);else extra+=Math.round(e.amount*100);
+      }
+      const debt=period.balances.reduce((sum,b)=>sum+Math.round(b.balance*100),0);
+      const amounts=[due,extra,due+extra,debt],label=monthLabel.format(new Date(period.m+'-01T00:00:00Z'));
+      years.get(year).push('<tr><th scope="row"><button type="button" data-month="'+period.m+'" aria-label="Платежи за '+label+' '+year+'">'+label+'</button></th>'+
+        amounts.map((n,i)=>'<td data-label="'+headers[i]+'">'+money(n/100)+'</td>').join('')+'</tr>');
+    }
+    const selected=yearSelect.value,scroll=yearList.scrollTop;
+    yearSelect.replaceChildren(...[...years.keys()].map(year=>new Option(year,year)));
+    if(years.has(selected))yearSelect.value=selected;
+    yearList.innerHTML=[...years].map(([year,rows])=>'<section><h3 id="lc-y'+year+'">'+year+'</h3><table aria-labelledby="lc-y'+year+'"><thead><tr>'+
+      ['Месяц',...headers].map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></section>').join('');
+    yearList.scrollTop=scroll;
+  }
+  function jumpToYear(){
+    const heading=byId('lc-y'+yearSelect.value);
+    if(heading)yearList.scrollTop+=heading.getBoundingClientRect().top-yearList.getBoundingClientRect().top-yearList.clientTop;
+  }
+  yearSelect.onchange=jumpToYear;
+  yearList.addEventListener('scroll',()=>{
+    const top=yearList.getBoundingClientRect().top+yearList.clientTop+1;
+    for(const heading of yearList.querySelectorAll('h3')){
+      if(heading.getBoundingClientRect().top>top)break;
+      yearSelect.value=heading.textContent;
+    }
+  },{passive:true});
+  byId('dr-loan-calendar').onclick=()=>{
+    closeDrawer();renderCalendar(homeRun);calendar.showModal();
+    const year=activeMonth.slice(0,4);
+    if(byId('lc-y'+year))yearSelect.value=year;
+    jumpToYear();
+  };
+  byId('lc-setup').onclick=()=>{calendar.close();openPlan(true);};
+  yearList.onclick=e=>{
+    const button=e.target.closest('button[data-month]');
+    if(!button)return;
+    const key=button.dataset.month;asOf=lastDay(key);scope='all';
+    openPlan(false,key);
   };
   byId('dr-credit').onclick=()=>openPlan(true);
   get('cp-close').onclick=()=>panel.close();
