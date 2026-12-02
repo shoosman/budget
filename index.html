@@ -395,7 +395,9 @@
   .month.readonly .row-main,.month.readonly .row-meta,.month.readonly .month-title{pointer-events:none}
   .month.readonly{border-color:#D5DCE8}
   /* голос */
-  .q-mic{border:1px solid var(--line)!important;background:#fff!important;color:var(--ink)!important;font-size:1.05rem!important}
+  .quick .q-mic{display:inline-grid;place-items:center;padding:0;background:transparent;color:var(--ink)}
+  .quick .q-mic:hover{background:var(--bg)}
+  .mic-icon{display:inline-block;width:22px;height:22px;vertical-align:middle;pointer-events:none}
   .vtoast{
     position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);z-index:70;width:min(560px,calc(100vw - 24px));
     background:#1C2522;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 12px 36px rgba(0,0,0,.28);
@@ -872,6 +874,9 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><symbol id="icon-microphone" viewBox="0 0 24 24">
+  <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.6 12a7.4 7.4 0 0 0 14.8 0M12 19.4V22"/></g>
+</symbol></svg>
 
 <div class="topbar">
   <div class="topbar-inner">
@@ -894,7 +899,7 @@
   <div class="dr-scroll">
     <div class="dr-sec" id="dr-voice-sec" style="display:none">
       <h4>Голос</h4>
-      <button class="dr-item" id="dr-voice"><span>🎤</span>Сказать команду</button>
+      <button class="dr-item" id="dr-voice"><span><svg class="mic-icon" aria-hidden="true" focusable="false"><use href="#icon-microphone"/></svg></span>Сказать команду</button>
       <div class="dr-ver">«потратил 500 на такси», «оплатил кредит 4», «получил зарплату», «добавь коммуналку 5000 в ноябре»</div>
     </div>
     <div class="dr-sec">
@@ -923,7 +928,7 @@
 </aside>
 <div class="sheet-bg" id="sheet-bg"></div>
 <button class="fab" id="fab" type="button" aria-label="Добавить трату">＋</button>
-<button class="fab fab-mic" id="mic-fab" type="button" aria-label="Сказать голосом" style="display:none">🎤</button>
+<button class="fab fab-mic" id="mic-fab" type="button" aria-label="Сказать голосом" style="display:none"><svg class="mic-icon" aria-hidden="true" focusable="false"><use href="#icon-microphone"/></svg></button>
 <div class="vtoast" id="vtoast" role="status">
   <div class="vt-text" id="vt-text"></div>
   <div class="vt-actions"><button id="vt-undo">Отменить</button><button id="vt-close" aria-label="Закрыть">✕</button></div>
@@ -931,7 +936,7 @@
 <div class="vlisten" id="vlisten"><span class="dot"></span>Слушаю… говорите</div>
 <div class="quick" id="quick">
   <div class="sheet-head"><b>Новая запись</b><span id="q-target"></span></div>
-  <button class="q-mic" id="q-mic" type="button" title="Сказать голосом" style="display:none">🎤</button>
+  <button class="q-mic" id="q-mic" type="button" aria-label="Сказать голосом" title="Сказать голосом" style="display:none"><svg class="mic-icon" aria-hidden="true" focusable="false"><use href="#icon-microphone"/></svg></button>
   <select id="q-kind" title="Тип"><option value="expense">Расход</option><option value="income">Доход</option></select>
   <input id="q-name" placeholder="Что" autocomplete="off">
   <input id="q-amount" class="num" inputmode="numeric" placeholder="Сумма" autocomplete="off">
