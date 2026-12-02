@@ -1,0 +1,134 @@
+// Monetary values are rubles; posted amounts are rounded to kopecks.
+const CreditPlan = (() => {
+  const round = n => Math.round((n + Number.EPSILON) * 100) / 100;
+  const day = d => Date.parse(d + 'T00:00:00Z') / 86400000;
+  const iso = d => d.toISOString().slice(0, 10);
+  const endOf = m => iso(new Date(Date.UTC(+m.slice(0,4), +m.slice(5), 0)));
+  const next = m => iso(new Date((day(endOf(m)) + 1) * 86400000)).slice(0,7);
+  const own = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
+  function validate(p) {
+    const check = b => { if (!b) throw Error('Проверьте формат плана, даты и суммы.'); };
+    const number = n => Number.isFinite(n) && Math.abs(n) < 1e12;
+    const date = d => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && Number.isFinite(day(d)) && iso(new Date(day(d)*86400000)) === d;
+    const month = m => date(m+'-01');
+    check(p?.format === 'credit-plan-v1' && p.config && Array.isArray(p.loans) && p.loans.length && Array.isArray(p.flows));
+    const c=p.config;
+    check([c.first,c.start,c.raiseFrom].every(month) && c.first <= c.start && c.start <= c.raiseFrom && date(c.bonusDate) && c.bonusDate >= c.first+'-01');
+    check(['gross','raisePct','share','roll','extra','bonus','cash'].every(k => number(c[k]) && (k==='cash'||c[k]>=0)));
+    check(c.share<=100 && c.roll<=100 && ['release','rate'].includes(c.strategy));
+    const ids=new Set();
+    for(const l of p.loans){
+      check(typeof l.id==='string' && /^[a-zA-Z0-9_-]+$/.test(l.id) && !ids.has(l.id) && typeof l.name==='string' && typeof l.edu==='boolean');
+      ids.add(l.id);
+      check(number(l.opening) && l.opening>0 && number(l.rate) && l.rate>=0 && date(l.asOf) && l.asOf<c.first+'-01' && Array.isArray(l.rows) && l.rows.length);
+      let prev=l.asOf, balance=l.opening;
+      for(const row of l.rows){
+        check(Array.isArray(row) && row.length===3);
+        const [d,a,b]=row;
+        check(date(d) && d>prev && d>=c.first+'-01' && number(a) && a>=0 && number(b) && b>=0 && b<=balance && round(a+b-balance)>=0);
+        prev=d;balance=b;
+      }
+      check(balance===0);
+    }
+    check(p.flows.every(f=>typeof f.name==='string' && date(f.date) && number(f.amount) && typeof f.repeat==='boolean'));
+    check(p.facts && typeof p.facts==='object' && !Array.isArray(p.facts) && Object.values(p.facts).every(v=>number(v)&&v>=0));
+    return p;
+  }
+  function simulate(p, strategy, annualTax, forecast = false) {
+    const c=p.config, months=[], facts=p.facts;
+    const loans=p.loans.map(l=>({...l, balance:l.opening, interest:0, arrears:0, index:0, last:l.asOf, closed:null,
+      regular:l.rows.find(r=>r[0]>=c.start+'-01')?.[1] || l.rows[0][1]}));
+    let cash=c.cash, totalInterest=0, grossY=0, baseY=0;
+    const end=[c.bonusDate,...loans.map(l=>l.rows.at(-1)[0])].sort().at(-1).slice(0,7);
+    function accrue(l,d) {
+      if(d<=l.last || !l.balance)return;
+      const row=l.rows[l.index];
+      const prev=l.rows[l.index-1] || [l.asOf,0,l.opening];
+      // The bank's own interest split includes grace periods and day-count conventions.
+      const perDay=row && prev[2]>0 ? round(row[1]+row[2]-prev[2])/prev[2]/(day(row[0])-day(prev[0])) : l.rate/100/365;
+      l.interest+=l.balance*perDay*(day(d)-day(l.last)); l.last=d;
+    }
+    for(let m=c.first;months.length<1200;m=next(m)){
+      if(m>end && loans.every(l=>l.closed))break;
+      if(m.endsWith('-01')){grossY=0;baseY=0;}
+      const last=endOf(m), events=[], queue=[], startCash=cash;
+      let actualSalary=0,baseConfirmed=0,unconfirmed=0,bonusReceived=0,paidInterest=0;
+      const released=round(loans.filter(l=>!l.edu && l.closed && l.closed.slice(0,7)<m).reduce((s,l)=>s+l.regular,0));
+      function entry(id,date,label,planned,sign,detail={}) {
+        const actual=own(facts,id)?facts[id]:null;
+        const amount=actual??planned;
+        cash=round(cash+sign*amount);
+        const e={id,date,label,planned,actual,amount,sign,cash,...detail};events.push(e);return e;
+      }
+      function post(l,d,id,label,planned,isDue) {
+        const due=round(l.balance+l.interest);
+        const e=entry(id,d,label,planned,-1,{loan:l.id});
+        const applied=Math.min(due,e.amount);
+        e.interest=Math.min(round(l.interest),applied);
+        e.principal=round(applied-e.interest);
+        e.unapplied=round(e.amount-applied);
+        paidInterest+=e.interest;
+        l.interest=round(l.interest-e.interest); l.balance=round(l.balance-e.principal);
+        if(isDue)l.arrears=round(Math.min(l.balance+l.interest,Math.max(0,planned-applied)));
+        else l.arrears=round(Math.max(0,l.arrears-applied));
+        if(!l.balance && !l.interest && !l.closed)l.closed=d;
+        e.balance=l.balance;e.arrears=l.arrears;return e;
+      }
+      function schedule(d,order,fn){queue.push({d,order,fn});}
+      if(m>=c.start)for(const [dd,share] of [['05',c.share],['20',100-c.share]]){
+        const d=m+'-'+dd;
+        schedule(d,0,()=>{
+          const baseGross=c.gross*share/100, gross=baseGross*(1+(m>=c.raiseFrom?c.raisePct/100:0));
+          const net=(amount,ytd)=>round(amount-Math.round(annualTax(ytd+amount))+Math.round(annualTax(ytd)));
+          const base=net(baseGross,baseY), forecastNet=net(gross,grossY);
+          const e=entry('salary:'+d,d,'Зарплата на руки',forecastNet,1,{base});
+          if(e.actual!==null || forecast){actualSalary+=e.amount;baseConfirmed+=base;}
+          else unconfirmed+=Math.max(0,forecastNet-base);
+          grossY+=gross;baseY+=baseGross;
+        });
+      }
+      if(c.bonusDate.startsWith(m))schedule(c.bonusDate,0,()=>{
+        const e=entry('bonus:'+c.bonusDate,c.bonusDate,'Премия на руки',c.bonus,1);
+        bonusReceived=e.actual??(forecast?e.planned:0);if(e.actual===null && !forecast)unconfirmed+=e.planned;
+      });
+      p.flows.forEach((f,i)=>{
+        if(f.date.slice(0,7)!==m && !(f.repeat && f.date.slice(0,7)<m))return;
+        const d=m+'-'+String(Math.min(+f.date.slice(-2),+last.slice(-2))).padStart(2,'0');
+        schedule(d,f.amount>=0?0:1,()=>entry('flow:'+i+':'+m,d,f.name,Math.abs(f.amount),Math.sign(f.amount)));
+      });
+      for(const l of loans){
+        const rows=l.rows.filter(r=>r[0].startsWith(m));
+        if(!rows.length && l.index===l.rows.length && !l.closed)rows.push([last,l.regular,0]);
+        for(const [d,amount] of rows)schedule(d,2,()=>{
+          accrue(l,d);
+          if(!l.closed || own(facts,'due:'+l.id+':'+d))post(l,d,'due:'+l.id+':'+d,l.name,round(Math.min(l.balance+l.interest,amount+l.arrears)),true);
+          if(l.index<l.rows.length)l.index++;
+        });
+      }
+      queue.sort((a,b)=>a.d.localeCompare(b.d)||a.order-b.order).forEach(e=>e.fn());
+      const gain=m>=c.raiseFrom?round(Math.max(0,actualSalary-baseConfirmed)):0;
+      let budget=m>=c.start?round(Math.min(Math.max(0,cash-unconfirmed),c.extra+released*c.roll/100+gain+bonusReceived)):0;
+      const eligible=loans.filter(l=>!l.edu);
+      eligible.forEach(l=>accrue(l,last));
+      const priority=l=>strategy==='rate'?l.rate:l.regular/Math.max(.01,l.balance+l.interest);
+      eligible.sort((a,b)=>priority(b)-priority(a)||b.rate-a.rate||a.id.localeCompare(b.id));
+      // Retain a recorded allocation when another strategy or an earlier fact changes.
+      const extraId=l=>'extra:'+l.id+':'+last;
+      const recorded=eligible.filter(l=>own(facts,extraId(l)));
+      let plannedPool=budget;
+      for(const l of [...recorded,...eligible.filter(l=>!own(facts,extraId(l)))]){
+        const desired=round(Math.min(l.balance+l.interest,plannedPool));
+        if(desired || own(facts,extraId(l))){
+          const e=post(l,last,extraId(l),l.name+' · досрочно',desired,false);
+          // A skipped or reduced extra remains available cash, not a second payment.
+          plannedPool=round(Math.max(0,plannedPool-Math.max(desired,e.amount)));
+        }
+      }
+      totalInterest=round(totalInterest+paidInterest);
+      months.push({m,events,cash,startCash,gain,released,budget,interest:round(paidInterest),balances:loans.map(l=>({id:l.id,balance:l.balance,arrears:l.arrears})),ordinary:round(eligible.reduce((s,l)=>s+l.balance,0))});
+    }
+    return {months,totalInterest,loans};
+  }
+  return {simulate,validate};
+})();
+if(typeof module!=='undefined')module.exports=CreditPlan;

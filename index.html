@@ -820,6 +820,26 @@
 .bn-add{border:1px dashed #9fb5ad;background:transparent;color:#116d61;border-radius:10px;padding:8px 14px;font-size:.9rem;cursor:pointer}
 .bn-reset{border:none;background:transparent;color:#8a919c;font-size:.78rem;cursor:pointer;padding:8px 4px}
 @media(max-width:420px){.bonus-grid{grid-template-columns:1fr 1fr;gap:9px}.bonus-card{padding:12px}.bonus-field{font-size:.73rem}.bonus-field input{font-size:.95rem}.bonus-table{font-size:.75rem}}
+#credit-panel{box-sizing:border-box;width:min(820px,100%);max-width:100%;max-height:92dvh;margin:auto;padding:clamp(14px,3vw,30px);border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);overflow:auto}
+#credit-panel::backdrop{background:#10241db3}
+#credit-panel header,.cp-tools,#credit-panel form:not(#cp-settings){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#credit-panel header{justify-content:space-between}
+#credit-panel h2{margin:2px 0 12px}
+#credit-panel h3{margin:24px 0 10px}
+#credit-panel button,#credit-panel select,#credit-panel input,.cp-import{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
+.cp-import{position:relative;cursor:pointer;overflow:hidden}.cp-import input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.cp-import:focus-within{outline:2px solid var(--green)}
+.cp-tools{margin:12px 0}
+#cp-totals,#cp-comparison,#cp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#cp-totals>div,#cp-comparison>section{padding:12px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+#cp-totals b,#credit-panel small,#cp-fields input{display:block}
+#cp-totals b{font-variant-numeric:tabular-nums;font-size:clamp(16px,3vw,22px)}
+#cp-totals>div:first-child{background:var(--green-soft)}
+#credit-panel small,#cp-release{color:var(--muted);font-size:.84rem}
+#cp-list article{background:var(--card);border-bottom:1px solid var(--line);padding:10px;display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px}
+#cp-list time{color:var(--green);font-weight:bold}.cp-amt{text-align:right;font-variant-numeric:tabular-nums}
+#cp-list details{grid-column:2/-1}#credit-panel details{margin:8px 0}#credit-panel summary{cursor:pointer;color:var(--green);font-weight:600}
+#cp-fields{margin:12px 0}#cp-fields input{width:100%;box-sizing:border-box}#cp-list input{width:115px}#credit-panel form{margin-top:8px}
+@media(max-width:540px){#cp-list article{grid-template-columns:auto 1fr}.cp-amt{grid-column:2;text-align:left}#cp-fields,#cp-comparison{grid-template-columns:1fr}#credit-panel{max-height:100dvh;border-radius:8px}}
 </style>
 </head>
 <body>
@@ -877,6 +897,7 @@
     </div>
     <div class="dr-sec">
       <h4>Расчёты</h4>
+      <button class="dr-item" id="dr-credit"><span>▤</span>Погашение кредитов</button>
       <button class="dr-item" id="dr-bonus"><span>₽</span>Расчёт премии 2026</button>
       <button class="dr-item" id="dr-bonus-universal"><span>₽</span>Расчёт премии</button>
     </div>
@@ -2988,5 +3009,24 @@ if('serviceWorker' in navigator && !window.Android){
   }
 })();
 </script>
+<dialog id="credit-panel" aria-labelledby="cp-title">
+  <header><div><small>Считалка / Планирование</small><h2 id="cp-title">Погашение кредитов</h2></div><button id="cp-close" aria-label="Закрыть раздел">Закрыть</button></header>
+  <div class="cp-tools"><label class="cp-import">Импорт плана<input id="cp-file" type="file" accept=".json,application/json"></label><button hidden id="cp-export">Скачать свой план</button></div>
+  <small>План и отметки хранятся на этом устройстве. Для переноса используйте файл плана.</small><p role="status" id="cp-status"></p>
+  <div id="cp-body" hidden>
+    <div class="cp-tools"><button id="cp-prev" aria-label="Предыдущий месяц">←</button><select id="cp-month" aria-label="Месяц"></select><button id="cp-next" aria-label="Следующий месяц">→</button></div>
+    <div id="cp-totals"></div><p id="cp-release"></p>
+    <h3>Календарь</h3><div id="cp-list"></div>
+    <h3>Порядок погашения</h3><select id="cp-strategy" aria-label="Стратегия"><option value="release">Освободить обязательный платёж</option><option value="rate">Сначала максимальная ставка</option></select>
+    <p>Первое правило выбирает кредит, который высвободит больше ежемесячных рублей на рубль закрытия. Второе выбирает самую высокую ставку.</p><label><input id="cp-forecast" type="checkbox"> Для сравнения предположить, что прогноз зарплаты и премии исполнится</label><div id="cp-comparison"></div>
+    <details><summary>Остатки и ставки</summary><ul id="cp-loans"></ul><small>Ставки в заполненном плане оценены по банковским графикам. При отклонениях проценты пересчитываются по дням и остатку с учётом процентной части соответствующего периода. Штрафы банка в расчёт не входят.</small></details>
+    <details><summary>Настройки плана</summary><form id="cp-settings"><div id="cp-fields"></div><button>Сохранить настройки</button></form>
+    <p>Зарплата разделена между 5-м и 20-м числом. База на руки рассчитана из оклада без повышения с учётом годовой шкалы НДФЛ. Прибавка определяется по сумме введённых поступлений за месяц сверх базы этих выплат.</p>
+    <p>Досрочный платёж назначен на последний день месяца после обязательных расходов. Лимит включает фиксированную сумму, долю платежей по уже закрытым обычным кредитам и подтверждённые прибавку и премию. Частичная досрочка сокращает срок. Высвобождение действует со следующего месяца.</p>
+    <p>Остаток по плану включает ожидаемые поступления и только внесённые расходы. Для строк бюджета без точного дня используются даты начала соответствующей части зарплатного цикла.</p></details>
+  </div>
+</dialog>
+<script src="credit-engine.js"></script>
+<script src="credit-ui.js"></script>
 </body>
 </html>

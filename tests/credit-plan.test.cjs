@@ -1,0 +1,40 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {simulate,validate} = require('../credit-engine.js');
+
+function fixture(){
+  const loan={id:'a',name:'Обычный',rate:12,edu:false,asOf:'2030-12-15',opening:2000,
+    rows:[['2031-01-15',1020,1000],['2031-02-15',1010,0]]};
+  return {format:'credit-plan-v1',config:{first:'2031-01',start:'2031-01',raiseFrom:'2031-01',
+    gross:4000,raisePct:10,extra:0,share:50,roll:0,bonus:600,bonusDate:'2031-02-16',cash:0,strategy:'release'},
+    loans:[loan,{...loan,id:'b',name:'Образование',edu:true}],flows:[],facts:{}};
+}
+const run=(p,hypothetical=false)=>simulate(validate(p),'release',()=>0,hypothetical).months;
+test('календарь банка и разделение процентов и основного долга',()=>{
+  const months=run(fixture());
+  assert.equal(months[0].ordinary,1000);
+  assert.equal(months[0].interest,40);
+  assert.equal(months[1].ordinary,0);
+  assert.equal(months[1].interest,20);
+});
+test('прогноз отдельно от подтверждённой чистой прибавки',()=>{
+  const p=fixture();
+  assert.equal(run(p)[0].budget,0);
+  assert.equal(run(p,true)[0].budget,400);
+  p.facts={'salary:2031-01-05':2150,'salary:2031-01-20':1900};
+  const jan=run(p)[0];
+  assert.equal(jan.gain,50);
+  assert.deepEqual(jan.events.filter(e=>e.id.startsWith('extra:')).map(e=>e.loan),['a']);
+});
+test('частичная оплата и пропуск повышают следующий платёж',()=>{
+  for(const amount of [0,500]){
+    const p=fixture();p.facts['due:a:2031-01-15']=amount;
+    const [jan,feb]=run(p);
+    assert.equal(jan.balances[0].arrears,1020-amount);
+    const due=feb.events.find(e=>e.id==='due:a:2031-02-15');
+    assert.ok(due.planned>1010);assert.ok(due.interest>10);
+  }
+});
+test('некорректный порядок графика отклоняется',()=>{
+  const p=fixture();p.loans[0].rows.reverse();assert.throws(()=>validate(p));
+});

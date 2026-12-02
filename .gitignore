@@ -4,3 +4,7 @@ android/app/build/
 android/app/src/main/assets/
 android/local.properties
 .DS_Store
+*.mhtml
+*.local.json
+budget-*.json
+Личный-план*.json
