@@ -1564,7 +1564,7 @@ function buildRow(mo, p, list, item, kind){
   meta.addEventListener('click', ()=>openPanel(true));
 
   function updateMeta(){
-    const c = (item.comment||'').trim();
+    const c = [item.planInfo,(item.comment||'').trim()].filter(Boolean).join(' · ');
     preview.textContent = c; preview.style.display = c ? '' : 'none';
     const partial = !item.done && (item.paid||0)>0;
     partNote.textContent = partial ? (kind==='income'?'получено ':'оплачено ')+fmt(item.paid)+' из '+fmt(item.amount) : '';
@@ -1694,6 +1694,7 @@ function buildPeriod(mo, p){
 
 const IS_TOUCH = window.matchMedia('(hover: none)').matches;
 function buildMonth(mo, readonly){
+  window.creditBudget?.restoreComments(mo);
   const box = document.createElement('section');
   box.className=readonly ? 'month readonly' : 'month';
   box.dataset.id = mo.id;

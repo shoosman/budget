@@ -49,7 +49,8 @@
     const pays=ledger.events.filter(e=>e.id.startsWith('salary:') || (e.sign>0 && /зарплат/i.test(e.label)));
     const dues=ledger.events.filter(e=>e.id.startsWith('due:'));
     const sum=(rows,field)=>rows.reduce((s,e)=>s+e[field],0);
-    function lines(rows,isDue){return rows.map(e=>'<li><span>'+e.date.slice(-2)+' · '+esc(e.label)+(e.actual===null?'':e.actual===0?' · пропуск':e.actual<e.planned?' · частично':' · факт')+'</span><b>'+money(isDue?e.planned:e.amount)+'</b></li>').join('');}
+    const notes=loanComments(homeMonth);
+    function lines(rows,isDue){return rows.map(e=>'<li><span>'+e.date.slice(-2)+' · '+esc([e.label,eventComment(e,notes)].filter(Boolean).join(' · '))+(e.actual===null?'':e.actual===0?' · пропуск':e.actual<e.planned?' · частично':' · факт')+'</span><b>'+money(isDue?e.planned:e.amount)+'</b></li>').join('');}
     byId('ch-net').textContent=money(sum(pays,'amount'));byId('ch-pays').innerHTML=lines(pays,false);
     byId('ch-total').textContent=money(sum(dues,'planned'));byId('ch-dues').innerHTML=lines(dues,true);
     byId('ch-extra').textContent='Досрочно за месяц '+money(sum(ledger.events.filter(e=>e.id.startsWith('extra:')),'amount'));
@@ -61,19 +62,47 @@
   byId('ch-open').onclick=()=>{month=homeMonth;asOf=homeDate;scope=byId('ch-group').value;openPlan(false);};
   // Calendar rows carry stable event IDs. Older ordinary budget entries stay untouched.
   const isPlanEvent=e=>e.loan || e.id.startsWith('salary:') || e.id.startsWith('bonus:');
-  function rowFor(e,old){
+  // Legacy budget rows identify a loan by name; planned repayments have a stable loan ID.
+  function loanComments(monthKey){
+    const comments=new Map(), byEvent=new Map();
+    if(!plan)return {comments,byEvent};
+    const names=new Map();
+    for(const l of plan.loans)for(const name of new Set([l.name,l.name.replace(/^Образовательный /,'Кредит ')])){
+      names.set(name,names.has(name)?null:l.id);
+    }
+    const records=[...monthRecords()].filter(([k])=>/^20/.test(k) && k<=monthKey).sort(([a],[b])=>a.localeCompare(b));
+    for(const [k,mo] of records)for(const p of mo.periods)for(const row of p.expenses){
+      const id=row.planEvent?row.planEvent.split(':')[1]:names.get(row.name.trim());
+      if(!id || isCalendarComment(row))continue;
+      if(k===monthKey && row.planEvent)byEvent.set(row.planEvent,row.comment??'');
+      if(/гашен|кредиты/i.test(row.comment||''))comments.set(id,row.comment);
+    }
+    return {comments,byEvent};
+  }
+  function isCalendarComment(row){
+    if(!row.planEvent || row.planInfo!==undefined)return false;
+    const date=row.planEvent.split(':').at(-1).split('-').reverse().join('.');
+    return row.comment===date || row.comment===date+' · пропущено';
+  }
+  function eventComment(e,notes){
+    return notes.byEvent.get(e.id)??notes.comments.get(e.loan)??'';
+  }
+  function rowFor(e,old,notes){
     const row=old??{id:nid(),recurring:true};
     row.planEvent=e.id;
     row.name=e.loan && !e.label.startsWith('Кредит')?'Кредит · '+e.label:e.label;
-    row.comment=e.date.split('-').reverse().join('.');
+    const info=e.date.split('-').reverse().join('.')+(e.actual===0?' · пропущено':'');
+    if(e.loan){
+      if(!old || isCalendarComment(row))row.comment=eventComment(e,notes);
+      row.planInfo=info;
+    }else row.comment=info;
     row.amount=e.actual===null?e.planned:Math.max(e.planned,e.actual);
     row.done=e.actual!==null && e.actual>=row.amount;
     row.paid=e.actual!==null && !row.done?e.actual:0;
-    if(e.actual===0)row.comment+=' · пропущено';
     return row;
   }
   function applyLedger(mo,ledger,fresh,changedId){
-    const planned=ledger.events.filter(isPlanEvent);
+    const planned=ledger.events.filter(isPlanEvent),notes=loanComments(ledger.m);
     for(const [index,period] of mo.periods.entries())for(const kind of ['incomes','expenses']){
       const rows=period[kind],events=planned.filter(e=>(e.sign>0)===(kind==='incomes') && (+e.date.slice(-2)<20?0:1)===index);
       const matching=new Map(events.map(e=>[e.id,e]));
@@ -84,9 +113,9 @@
         const event=matching.get(item.planEvent);matching.delete(item.planEvent);
         if(item.planEvent!==changedId && (item.done || item.paid))return true;
         if(!event)return false;
-        rowFor(event,item);return true;
+        rowFor(event,item,notes);return true;
       });
-      for(const event of matching.values())period[kind].push(rowFor(event));
+      for(const event of matching.values())period[kind].push(rowFor(event,null,notes));
     }
   }
   function updateMonths(from,changedId){
@@ -104,6 +133,15 @@
   }
   window.creditBudget={
     refresh:()=>home(),
+    restoreComments(mo){
+      if(!plan || !mo.planMonth)return;
+      const notes=loanComments(mo.planMonth);
+      for(const p of mo.periods)for(const row of p.expenses){
+        if(!isCalendarComment(row))continue;
+        row.planInfo=row.comment;
+        row.comment=notes.comments.get(row.planEvent.split(':')[1])??'';
+      }
+    },
     prepare(mo,m){
       if(!plan || mo.periods.length!==2)return;
       if(m<plan.config.start)return;
@@ -244,10 +282,11 @@
     if(!groups.some(([id])=>id===scope))scope='ordinary';
     get('cp-scope').innerHTML=groups.map(([id,label])=>'<option value="'+esc(id)+'">'+esc(label)+'</option>').join('');
     get('cp-scope').value=scope;
+    const notes=loanComments(ledger.m);
     get('cp-list').innerHTML=visible.map((e,i)=>{
       const state=e.actual===null?'План':e.actual===0?'Пропущено':e.actual<e.planned?'Частично':'Факт';
       const detail=e.loan?'Проценты '+money(e.interest)+' · тело '+money(e.principal)+' · долг '+money(e.balance)+(e.arrears?' · недоплата '+money(e.arrears):'')+(e.unapplied?' · сверх долга '+money(e.unapplied):''):e.base!==undefined?'База на руки '+money(e.base):'';
-      return '<article data-index="'+i+'"><time>'+e.date.slice(-2)+'.'+e.date.slice(5,7)+'</time><div><strong>'+esc(e.label)+'</strong><small>'+detail+'</small></div><div class="cp-amt"><b>'+(e.sign>0?'+':'−')+money(e.amount)+'</b><small>'+state+(e.actual!==null?' · план '+money(e.planned):'')+' · деньги '+money(e.cash)+'</small><small class="cp-after"></small></div><details><summary>Ввести факт</summary><form data-i="'+i+'"><label>Факт, ₽ <input name="actual" aria-label="Сумма по факту" type="number" step=".01" min="0" required value="'+(e.actual??e.planned)+'"></label><button>Сохранить</button><button type="button" data-do="full">По плану</button><button type="button" data-do="skip">Пропущено</button><button type="button" data-do="reset">Снять факт</button></form></details></article>';
+      return '<article data-index="'+i+'"><time>'+e.date.slice(-2)+'.'+e.date.slice(5,7)+'</time><div><strong>'+esc([e.label,eventComment(e,notes)].filter(Boolean).join(' · '))+'</strong><small>'+detail+'</small></div><div class="cp-amt"><b>'+(e.sign>0?'+':'−')+money(e.amount)+'</b><small>'+state+(e.actual!==null?' · план '+money(e.planned):'')+' · деньги '+money(e.cash)+'</small><small class="cp-after"></small></div><details><summary>Ввести факт</summary><form data-i="'+i+'"><label>Факт, ₽ <input name="actual" aria-label="Сумма по факту" type="number" step=".01" min="0" required value="'+(e.actual??e.planned)+'"></label><button>Сохранить</button><button type="button" data-do="full">По плану</button><button type="button" data-do="skip">Пропущено</button><button type="button" data-do="reset">Снять факт</button></form></details></article>';
     }).join('');
     refreshOverview();
     get('cp-release').textContent='Высвобождено в месяц '+money(ledger.released)+' · лимит досрочного на конец месяца '+money(ledger.budget);
