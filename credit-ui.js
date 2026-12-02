@@ -368,9 +368,7 @@
     panel.dataset.mode=settings?'settings':'calendar';
     get('cp-title').textContent=settings?'Настройки кредитного плана':'Календарь погашения';
     get('cp-mode').textContent=settings?'Открыть календарь':'Настройки плана';
-    get('cp-sync-settings').open=settings && (!plan || !get('cp-conflict').hidden);
     get('cp-sync-label').textContent=planSync.enabled()?'· включена':'· выключена';
-    get('cp-transfer').open=settings && !plan;
   }
   get('cp-mode').onclick=()=>setMode(panel.dataset.mode!=='settings');
   function openPlan(settings,selectedMonth=activeMonth){
@@ -379,7 +377,6 @@
       load();
       render();
       setMode(settings||!plan);
-      if(settings && plan)for(const d of get('cp-config-view').querySelectorAll('details'))d.open=false;
     }catch{message('Не удалось прочитать локальный план. Импортируйте его сохранённую копию.');}
   };
   const calendar=byId('loan-calendar'),yearSelect=byId('lc-year'),yearList=byId('lc-years');
@@ -485,7 +482,10 @@
       const e=visible[Number(row.dataset.index)];
       row.classList.toggle('cp-day-end',e.date===asOf && visible[Number(row.dataset.index)+1]?.date!==asOf);
       const note=row.querySelector('.cp-after');
-      if(note)note.textContent=snapshot.after.has(e.id)?'Долг после '+shortDate(e.dueDate??e.date)+' · '+money(snapshot.after.get(e.id)):'';
+      if(note){
+        const groupLabel={all:'Общий долг',ordinary:'Долг по обычным кредитам',education:'Долг по образовательным кредитам'}[scope];
+        note.textContent=groupLabel && snapshot.after.has(e.id)?groupLabel+' на '+shortDate(e.dueDate??e.date)+' · '+money(snapshot.after.get(e.id)):'';
+      }
     }
   }
   get('cp-asof').onchange=e=>{
@@ -517,25 +517,45 @@
     get('cp-scope').value=scope;
     const notes=loanComments(ledger.m);
     get('cp-list').innerHTML=visible.map((e,i)=>{
-      if(e.savings!==undefined)return '<article data-index="'+i+'"><time>'+shortDate(e.date)+'</time><div><strong>На накопительный счёт</strong><small>'+(e.actual===null?'Пополнение по плану':'Внесено по факту · план '+money(e.planned))+'</small></div><div class="cp-amt"><b>'+money(e.amount)+'</b><small>Накоплено по плану '+money(e.savings)+'</small></div></article>';
-      const state=e.actual===null?'План':e.actual===0?'Пропущено':e.actual<e.planned?'Частично':'Факт';
-      const detail=e.loan?(e.dueDate && e.date!==e.dueDate?'По графику '+shortDate(e.dueDate)+' · ':'')+'Проценты '+money(e.interest)+' · тело '+money(e.principal)+' · долг '+money(e.balance)+(e.arrears?' · недоплата '+money(e.arrears):'')+(e.unapplied?' · сверх долга '+money(e.unapplied):''):e.base!==undefined?'База на руки '+money(e.base):'';
-      return '<article data-index="'+i+'"><time>'+e.date.slice(-2)+'.'+e.date.slice(5,7)+'</time><div><strong>'+esc([e.label,eventComment(e,notes)].filter(Boolean).join(' · '))+'</strong><small>'+detail+'</small></div><div class="cp-amt"><b>'+(e.sign>0?'+':'−')+money(e.amount)+'</b><small>'+state+(e.actual!==null?' · план '+money(e.planned):'')+' · деньги '+money(e.cash)+'</small><small class="cp-after"></small></div><details><summary>Ввести факт</summary><form data-i="'+i+'"><label>Факт, ₽ <input name="actual" aria-label="Сумма по факту" type="number" step=".01" min="0" required value="'+(e.actual??e.planned)+'"></label><button>Сохранить</button><button type="button" data-do="full">По плану</button><button type="button" data-do="skip">Пропущено</button><button type="button" data-do="reset">Снять факт</button></form></details></article>';
+      const day=i===0 || visible[i-1].date!==e.date?'<h4 class="cp-date"><time datetime="'+e.date+'">'+shortDate(e.date)+'</time></h4>':'';
+      const saving=e.savings!==undefined, note=eventComment(e,notes);
+      const pieces=[];
+      if(e.loan){
+        pieces.push(['Проценты',e.interest],['В погашение долга',e.principal],['Долг по кредиту',e.balance]);
+        if(e.arrears)pieces.push(['Недоплата',e.arrears]);
+        if(e.unapplied)pieces.push(['Сверх долга',e.unapplied]);
+      }else if(saving)pieces.push(['На накопительном счёте',e.savings]);
+      else if(e.base!==undefined && e.base!==e.amount)pieces.push(['Базовая выплата',e.base]);
+      const state=e.actual===null?'По плану':e.actual===0?'Пропущено':e.actual<e.planned?'Частично':'По факту';
+      const bank=e.dueDate && e.date!==e.dueDate?'По графику '+shortDate(e.dueDate):'';
+      const info=[note,bank,state+(e.actual!==null?' (план '+money(e.planned)+')':'')].filter(Boolean).map(esc).join(' · ');
+      const action=saving?'':'<button type="button" class="cp-edit" aria-expanded="false" aria-controls="cp-fact-'+i+'" aria-label="Ввести факт: '+esc(e.label)+'" title="Ввести факт"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4M4 20l4.8-1 12-12a2.8 2.8 0 0 0-4-4l-12 12L4 20Z"/></svg></button>';
+      const form=saving?'':'<form hidden id="cp-fact-'+i+'" data-i="'+i+'"><label>Факт, ₽ <input name="actual" aria-label="Сумма по факту" type="number" step=".01" min="0" required value="'+(e.actual??e.planned)+'"></label><button>Сохранить</button><button type="button" data-do="full">По плану</button><button type="button" data-do="skip">Пропущено</button><button type="button" data-do="reset">Снять факт</button></form>';
+      return day+'<article data-index="'+i+'"><div class="cp-line"><strong>'+esc(e.label)+'</strong><b class="cp-value'+(e.sign>0?' income':'')+'">'+(e.sign>0?'+':'−')+money(e.amount)+'</b>'+action+'</div><small class="cp-meta">'+info+'</small>'+
+        (pieces.length?'<dl class="cp-figures">'+pieces.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+money(v)+'</dd></div>').join('')+'</dl>':'')+
+        '<div class="cp-running"><span>На руках после операции <b>'+money(e.cash)+'</b></span><span class="cp-after"></span></div>'+form+'</article>';
     }).join('');
     refreshOverview();
     get('cp-release').textContent='Высвобождено в месяц '+money(ledger.released)+' · лимит досрочного на конец месяца '+money(ledger.budget);
-    const names={release:'Освободить платёж',rate:'Максимальная ставка'};
-    const comparison=get('cp-forecast').checked ? Object.fromEntries(Object.keys(names).map(k=>[k,CreditPlan.simulate(plan,k,bonusAnnualTax,true)])) : results;
-    get('cp-comparison').innerHTML=Object.entries(comparison).map(([k,r])=>{
-      const ordinary=r.loans.filter(l=>!l.edu).sort((a,b)=>(a.closed||'9999').localeCompare(b.closed||'9999'));
-      const interest=r.months.flatMap(v=>v.events).filter(e=>ordinary.some(l=>l.id===e.loan)).reduce((s,e)=>s+e.interest,0);
-      return '<section><b>'+names[k]+'</b><p>'+money(interest)+' процентов по обычным кредитам</p><details><summary>Даты закрытия</summary><small>'+ordinary.map(l=>esc(l.name)+' · '+(l.closed||'не закрыт')).join('<br>')+'</small></details></section>';
-    }).join('');
+    renderComparison(results);
     get('cp-loans').innerHTML=selected.loans.map(l=>{
       const s=ledger.balances.find(b=>b.id===l.id);
-      return '<li>'+esc(l.name)+(l.finalOnly?' · последний платёж':' · '+l.rate+'% годовых')+' · '+money(s.balance)+(l.edu?' · только по графику':'')+'</li>';
+      return '<li><span>'+esc(l.name)+'<small>'+(l.finalOnly?'Последний платёж':l.rate+'% годовых')+(l.edu?' · только по графику':'')+'</small></span><b>'+money(s.balance)+'</b></li>';
     }).join('');
     get('cp-fields').innerHTML=Object.entries(labels).map(([k,s])=>'<label>'+s+'<input name="'+k+'" required type="'+(k==='bonusDate'?'date':'number')+'" '+(k==='bonusDate'?'':'step=".01" '+(k==='cash'?'':'min="0"')+(['share','roll'].includes(k)?' max="100"':''))+' value="'+c[k]+'"></label>').join('');
+  }
+  function renderComparison(results){
+    const forecast=get('cp-forecast').checked;
+    const run=k=>!forecast && results?results[k]:CreditPlan.simulate(plan,k,bonusAnnualTax,forecast);
+    const release=run('release'),rate=run('rate');
+    const loans=release.loans.filter(l=>!l.edu).sort((a,b)=>a.name.localeCompare(b.name,'ru',{numeric:true}));
+    const rateById=new Map(rate.loans.map(l=>[l.id,l]));
+    const ids=new Set(loans.map(l=>l.id));
+    const interest=r=>money(r.months.reduce((sum,m)=>sum+m.events.reduce((v,e)=>v+(ids.has(e.loan)?e.interest:0),0),0));
+    const date=l=>l.closed?dateLabel(l.closed):'Не закрыт';
+    const table=get('cp-comparison');
+    table.tBodies[0].innerHTML=loans.map(l=>'<tr><th scope="row">'+esc(l.name)+'</th><td>'+date(l)+'</td><td>'+date(rateById.get(l.id))+'</td></tr>').join('');
+    table.tFoot.innerHTML='<tr><th scope="row">Всего процентов</th><td>'+interest(release)+'</td><td>'+interest(rate)+'</td></tr>';
   }
   function edit(fn){
     try{const copy=JSON.parse(JSON.stringify(plan));fn(copy);save(copy);commitMonthEdit();preview=null;renderAll();render();message('Изменения сохранены.');}
@@ -581,7 +601,14 @@
     catch(err){byId('ch-feedback').querySelector('span').textContent=err.message;}
   };
   get('cp-list').onsubmit=e=>{e.preventDefault();fact(e.target,'save');};
-  get('cp-list').onclick=e=>{if(e.target.dataset.do)fact(e.target.form,e.target.dataset.do);};
+  get('cp-list').onclick=e=>{
+    const edit=e.target.closest('.cp-edit');
+    if(edit){
+      const form=byId(edit.getAttribute('aria-controls'));
+      form.hidden=!form.hidden;edit.setAttribute('aria-expanded',String(!form.hidden));
+      if(!form.hidden)form.elements.actual.focus();
+    }else if(e.target.dataset.do)fact(e.target.form,e.target.dataset.do);
+  };
   get('cp-once').onsubmit=e=>{
     e.preventDefault();
     const f=e.target.elements, item={name:f.name.value.trim(),date:f.date.value,amount:f.amount.valueAsNumber,principal:f.principal.valueAsNumber};
@@ -595,13 +622,12 @@
   get('cp-once').querySelector('button').disabled=false;
   get('cp-settings').onsubmit=e=>{e.preventDefault();const form=e.target;edit(p=>{for(const k of Object.keys(labels))p.config[k]=k==='bonusDate'?form.elements[k].value:form.elements[k].valueAsNumber;});updateMonths(currentMonth);};
   get('cp-strategy').onchange=e=>{edit(p=>{p.config.strategy=e.target.value;});updateMonths(currentMonth);};
-  get('cp-forecast').onchange=render;
+  get('cp-forecast').onchange=()=>renderComparison();
   const planSync=CreditSync.connect({
     getPlan:()=>plan,
     accept(candidate){localStorage.setItem(key,JSON.stringify(candidate));plan=candidate;preview=null;renderAll();updateMonths(currentMonth);if(panel.open)render();},
     status(text,conflict=false){
       get('cp-sync-label').textContent=planSync.enabled()?'· включена':'· выключена';
-      if(conflict)get('cp-sync-settings').open=true;
       byId('ch-sync-state').textContent=text;get('cp-sync-off').hidden=!planSync.enabled();get('cp-sync-state').textContent=text;get('cp-conflict').hidden=!conflict;}
   });
   get('cp-sync').onclick=()=>planSync.enable();

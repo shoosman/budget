@@ -807,17 +807,15 @@
 #credit-panel button,#credit-panel select,#credit-panel input,.cp-import{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
 .cp-import{position:relative;cursor:pointer;overflow:hidden}.cp-import input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.cp-import:focus-within{outline:2px solid var(--green)}
 .cp-tools{margin:12px 0}
-#cp-totals,#cp-comparison,#cp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#cp-totals>div,#cp-comparison>section{padding:12px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+#cp-totals,#cp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#cp-totals>div{padding:12px;background:var(--card);border:1px solid var(--line);border-radius:10px}
 #cp-totals b,#credit-panel small,#cp-fields input{display:block}
 #cp-totals b{font-variant-numeric:tabular-nums;font-size:clamp(16px,3vw,22px)}
 #cp-totals>div:first-child{background:var(--green-soft)}
 #credit-panel small,#cp-release{color:var(--muted);font-size:.84rem}
-#cp-list article{background:var(--card);border-bottom:1px solid var(--line);padding:10px;display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px}
-#cp-list time{color:var(--green);font-weight:bold}.cp-amt{text-align:right;font-variant-numeric:tabular-nums}
-#cp-list details{grid-column:2/-1}#credit-panel details{margin:8px 0}#credit-panel summary{cursor:pointer;color:var(--green);font-weight:600}
+#credit-panel details{margin:8px 0}
 #cp-fields{margin:12px 0}#cp-fields input{width:100%;box-sizing:border-box}#cp-list input{width:115px}#credit-panel form{margin-top:8px}
-@media(max-width:540px){#cp-list article{grid-template-columns:auto 1fr}.cp-amt{grid-column:2;text-align:left}#cp-fields,#cp-comparison{grid-template-columns:1fr}#credit-panel{max-height:100dvh;border-radius:8px}}
+@media(max-width:540px){#cp-fields{grid-template-columns:1fr}#credit-panel{max-height:100dvh;border-radius:8px}}
 
 #credit-home{max-width:1060px;margin:12px auto 20px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 #credit-home h2,#salary-title{margin:0;font-size:1.15rem}
@@ -832,7 +830,7 @@
 #cp-debt{display:block;color:var(--green);font-size:clamp(26px,5vw,40px);font-variant-numeric:tabular-nums}
 #cp-movement,#cp-upcoming{margin:.5em 0;font-size:.92rem}.cp-progress{height:6px;border-radius:4px;background:var(--line);margin:10px 0 16px}.cp-progress i{display:block;height:100%;border-radius:4px;background:var(--green)}
 #cp-totals>div,#cp-totals>div:first-child{background:var(--bg)}#cp-totals b{font-size:clamp(14px,2.4vw,19px)}
-#cp-list article.cp-day-end{border-bottom:2px solid var(--green)}
+
 #cp-trend button{display:grid;width:100%;grid-template-columns:1fr 1fr;align-items:center;text-align:left;margin:5px 0}
 #cp-trend b{text-align:right}#cp-trend i{grid-column:1/-1;background:var(--green);height:3px;border-radius:3px;margin-top:5px}
 #cp-calendar-note{margin-bottom:8px}#credit-panel #cp-outlook{margin:14px 0}
@@ -926,6 +924,67 @@
 #credit-panel #cp-sync-label{display:inline;font-size:.8rem;color:var(--muted)}
 #cp-sync-state:empty,#cp-status:empty,#ch-sync-state:empty{display:none}
 #credit-home:has(#ch-content[hidden]) #ch-sync-state{flex-basis:100%}
+:is(#credit-panel,#loan-calendar){
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  --cp-secondary:#57616b;--cp-rule:#e3e7e9;--cp-fill:#f4f6f7;
+  line-height:1.55;letter-spacing:normal;color:#202526;
+}
+#credit-panel{width:min(850px,100%);background:#fff;padding:clamp(18px,4vw,36px);border-color:var(--cp-rule)}
+#credit-panel header{align-items:center;margin-bottom:16px}
+#credit-panel h2,#loan-calendar h2{font-weight:650;letter-spacing:-.03em;line-height:1.2}
+#credit-panel h2{font-size:clamp(1.35rem,3vw,1.75rem);margin:0}
+#credit-panel h3{font-size:1.12rem;font-weight:650;line-height:1.35;letter-spacing:-.015em;margin:0 0 12px}
+#credit-panel p{margin:8px 0 14px;max-width:70ch}
+#credit-panel small,#credit-panel .cp-setting>p,#cp-compare-settings>p{color:var(--cp-secondary);line-height:1.55}
+#credit-panel :is(button,.cp-import),#loan-calendar header button{
+  background:var(--cp-fill);color:#293b34;border:1px solid transparent;border-radius:9px;
+  padding:7px 12px;font-size:.88rem;font-weight:550;line-height:1.4;cursor:pointer
+}
+#credit-panel :is(button,.cp-import):hover,#loan-calendar header button:hover{background:#e8edeb}
+#credit-panel :is(input:not([type=checkbox]),select){max-width:100%;border-radius:8px;padding:8px 10px;line-height:1.4}
+#credit-panel :is(button,summary,input,select):focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#credit-panel summary{list-style:none;cursor:pointer;color:var(--green);font-weight:550;display:flex;align-items:center;gap:8px;line-height:1.5}
+#credit-panel summary::-webkit-details-marker{display:none}
+#credit-panel summary::after{content:"";flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 3px}
+#credit-panel details[open]>summary::after{transform:rotate(225deg);margin:3px 4px 0}
+#cp-config-view>section,#cp-config-view>details,#credit-panel>.cp-setting{margin:24px 0 0;padding:20px 0 0;border:0;border-top:1px solid var(--cp-rule)}
+#cp-config-view>details>summary{justify-content:space-between}
+#cp-compare-settings>label{display:flex;align-items:center;gap:9px;font-size:.92rem;margin:14px 0}
+#cp-comparison{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.92rem}
+#cp-comparison :is(th,td){text-align:right;padding:9px 6px;border-bottom:1px solid var(--cp-rule);line-height:1.4}
+#cp-comparison th:first-child{text-align:left;padding-left:0}#cp-comparison td:last-child{padding-right:0}
+#cp-comparison thead th{color:var(--cp-secondary);font-size:.82rem;font-weight:550}
+#cp-comparison tbody th{font-weight:450}#cp-comparison tfoot :is(th,td){font-weight:650;border:0;padding-top:13px}
+#cp-fields{gap:14px 20px}#cp-fields label{font-size:.89rem}#cp-fields input{margin-top:5px}
+#cp-loans{list-style:none;padding:0;margin:0 0 14px}
+#cp-loans li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--cp-rule)}
+#cp-loans b{font-variant-numeric:tabular-nums;font-weight:550;white-space:nowrap}
+#cp-calendar-view>h3{margin:24px 0 8px}#cp-calendar-note{max-width:68ch}
+#cp-list .cp-date{margin:24px 0 0;padding:7px 12px;background:var(--cp-fill);border-radius:7px;font-size:.88rem;font-weight:600;color:#46514c}
+#cp-list article{padding:16px 4px;border-bottom:1px solid var(--cp-rule)}
+.cp-line{display:grid;grid-template-columns:minmax(0,1fr) auto 34px;gap:8px;align-items:start}
+.cp-line strong{font-size:1rem;font-weight:600;overflow-wrap:anywhere}
+.cp-meta{margin-top:3px}.cp-value{font-size:1.04rem;line-height:1.5;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cp-value.income{color:var(--green)}
+#cp-list .cp-edit{width:34px;height:34px;min-height:0;padding:8px;display:grid;place-items:center;background:transparent;color:var(--cp-secondary);margin-top:-3px}
+#cp-list .cp-edit:hover,#cp-list .cp-edit[aria-expanded=true]{background:var(--cp-fill);color:var(--green)}
+.cp-edit svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.cp-figures{display:flex;flex-wrap:wrap;gap:8px 26px;margin:12px 0 0}
+.cp-figures dt{font-size:.77rem;color:var(--cp-secondary)}.cp-figures dd{font-size:.9rem;font-variant-numeric:tabular-nums;line-height:1.5}
+.cp-running{display:flex;gap:3px 24px;flex-wrap:wrap;margin-top:8px;font-size:.8rem;color:var(--cp-secondary);font-variant-numeric:tabular-nums}
+.cp-running b{font-weight:500;white-space:nowrap}.cp-running span:empty{display:none}
+#credit-panel #cp-list form{margin-top:12px;padding:12px;background:var(--cp-fill);border-radius:10px}
+#cp-list form button{background:white}#cp-list form button:not([type]){background:var(--green);color:white}
+#credit-panel #cp-list form[hidden]{display:none}
+@media(max-width:540px){
+  #credit-panel{padding:16px 14px}
+  .cp-line{grid-template-columns:minmax(0,1fr) auto 34px;gap:5px}
+  #cp-list .cp-edit{height:44px;width:36px;margin-top:-8px}
+  .cp-value{font-size:.96rem}.cp-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 8px}
+  #cp-comparison :is(th,td){padding:8px 3px;font-size:.8rem}
+  #cp-comparison th:first-child{width:33%;overflow-wrap:anywhere}
+  #credit-panel #cp-list form button{min-height:40px}
+}
 </style>
 </head>
 <body>
@@ -3019,7 +3078,7 @@ if('serviceWorker' in navigator && !window.Android && /^https?:$/.test(location.
   </div>
 </dialog>
 <dialog id="credit-panel" aria-labelledby="cp-title">
-  <header><div><small>Считалка / Планирование</small><h2 id="cp-title">Погашение кредитов</h2></div><button id="cp-close" aria-label="Закрыть раздел">Закрыть</button></header>
+  <header><div><h2 id="cp-title">Погашение кредитов</h2></div><button id="cp-close" aria-label="Закрыть раздел">Закрыть</button></header>
   <p role="status" id="cp-status"></p>
   <div id="cp-body" hidden>
     <div class="cp-tools"><button id="cp-mode" type="button">Открыть календарь</button></div><div id="cp-calendar-view">
@@ -3034,22 +3093,22 @@ if('serviceWorker' in navigator && !window.Android && /^https?:$/.test(location.
     <p id="cp-release"></p>
     <h3>Календарь месяца</h3><small id="cp-calendar-note"></small><div id="cp-list"></div>
     </div><div id="cp-config-view"><h3>Порядок погашения</h3><select id="cp-strategy" aria-label="Стратегия"><option value="release">Освободить обязательный платёж</option><option value="rate">Сначала максимальная ставка</option></select>
-    <details id="cp-compare-settings"><summary>Сравнить стратегии</summary><p>Освобождение платежа учитывает, на сколько уменьшатся ежемесячные обязательства при закрытии кредита. Стратегия по ставке направляет досрочный платёж на самый дорогой кредит.</p>
-    <label><input id="cp-forecast" type="checkbox"> Учесть прогноз повышения и премии</label><div id="cp-comparison"></div></details>
+    <section id="cp-compare-settings"><h3>Сравнение стратегий</h3><p>Сравните, когда закроется каждый кредит и сколько процентов вы заплатите.</p>
+    <label><input id="cp-forecast" type="checkbox"> Учесть прогноз повышения и премии</label><table id="cp-comparison" aria-label="Даты закрытия и проценты по обычным кредитам"><thead><tr><th scope="col">Кредит</th><th scope="col">Освободить платёж</th><th scope="col">По ставке</th></tr></thead><tbody></tbody><tfoot></tfoot></table></section>
     <details><summary>Добавить последний платёж по кредиту</summary>
       <form method="dialog" id="cp-once"><label>Название <input name="name" required></label><label>Дата платежа <input name="date" type="date" required></label><label>Сумма платежа, ₽ <input name="amount" type="number" step=".01" min=".01" required></label><label>Остаток долга, ₽ <input name="principal" type="number" step=".01" min=".01" required></label><button disabled>Добавить платёж</button></form></details>
-    <details><summary>Остатки и ставки</summary><ul id="cp-loans"></ul><small>Ставки в заполненном плане оценены по банковским графикам. При отклонениях проценты пересчитываются по дням и остатку с учётом процентной части соответствующего периода. Штрафы банка в расчёт не входят.</small></details>
-    <details><summary>Суммы и правила плана</summary><form id="cp-settings"><div id="cp-fields"></div><button>Сохранить настройки</button></form>
+    <section class="cp-setting"><h3>Остатки и ставки</h3><ul id="cp-loans"></ul><small>Ставки в заполненном плане оценены по банковским графикам. При отклонениях проценты пересчитываются по дням и остатку с учётом процентной части соответствующего периода. Штрафы банка в расчёт не входят.</small></section>
+    <section class="cp-setting"><h3>Суммы и правила плана</h3><form id="cp-settings"><div id="cp-fields"></div><button>Сохранить настройки</button></form>
     <p>Зарплата разделена между 5-м и 20-м числом. База на руки рассчитана из оклада без повышения с учётом годовой шкалы НДФЛ. Прибавка определяется по выплатам из действующего оклада сверх базовой зарплаты на руки. Если банк зачислил другую сумму, её можно уточнить в календаре.</p>
     <p>Досрочный платёж назначен на последний день месяца после обязательных расходов. Лимит включает фиксированную сумму, долю платежей по уже закрытым обычным кредитам и прибавку по действующему окладу с учётом поправок по факту, а также полученную премию. Частичная досрочка сокращает срок. Высвобождение действует со следующего месяца.</p>
-    <p>Остаток по плану включает ожидаемые поступления и только внесённые расходы. Для строк бюджета без точного дня используются даты начала соответствующей части зарплатного цикла.</p></details></div>
+    <p>Остаток по плану включает ожидаемые поступления и только внесённые расходы. Для строк бюджета без точного дня используются даты начала соответствующей части зарплатного цикла.</p></section></div>
   </div>
-  <details id="cp-transfer"><summary>Файл плана</summary><div class="cp-tools"><label class="cp-import">Импорт плана<input id="cp-file" type="file" accept=".json,application/json"></label><button hidden id="cp-export">Скачать свой план</button></div></details>
-  <details id="cp-sync-settings"><summary>Синхронизация с телефоном <small id="cp-sync-label"></small></summary><p>Подключите один бюджет на обоих устройствах. План хранится в секретном GitHub Gist и доступен по ссылке.</p>
-  <button id="cp-sync" type="button">Синхронизировать план</button> <button id="cp-sync-off" type="button" hidden>Приостановить на этом устройстве</button><p id="cp-sync-state" role="status"></p><div id="cp-conflict" hidden><button data-choice="local">Использовать план этого устройства</button><button data-choice="remote">Использовать облачный план</button></div></details>
+  <section id="cp-transfer" class="cp-setting"><h3>Файл плана</h3><div class="cp-tools"><label class="cp-import">Импорт плана<input id="cp-file" type="file" accept=".json,application/json"></label><button hidden id="cp-export">Скачать свой план</button></div></section>
+  <section id="cp-sync-settings" class="cp-setting"><h3>Синхронизация с телефоном <small id="cp-sync-label"></small></h3><p>Подключите один бюджет на обоих устройствах. План хранится в секретном GitHub Gist и доступен по ссылке.</p>
+  <button id="cp-sync" type="button">Синхронизировать план</button> <button id="cp-sync-off" type="button" hidden>Приостановить на этом устройстве</button><p id="cp-sync-state" role="status"></p><div id="cp-conflict" hidden><button data-choice="local">Использовать план этого устройства</button><button data-choice="remote">Использовать облачный план</button></div></section>
 </dialog>
-<script src="credit-engine.js?v=19"></script>
-<script src="credit-sync.js?v=19"></script>
-<script src="credit-ui.js?v=19"></script>
+<script src="credit-engine.js?v=20"></script>
+<script src="credit-sync.js?v=20"></script>
+<script src="credit-ui.js?v=20"></script>
 </body>
 </html>
