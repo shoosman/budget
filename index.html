@@ -848,14 +848,19 @@
 .ch-money{padding:18px;border-radius:12px;background:var(--green-soft)}
 #ch-cash,#ch-net{display:block;font-variant-numeric:tabular-nums;margin:5px 0}
 #ch-cash{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.15}#ch-cash.negative{color:var(--red)}
-.ch-income{padding:12px 0}.ch-income ul{padding:0;list-style:none;margin:6px 0}.ch-income li{display:flex;justify-content:space-between;gap:8px;padding:3px 0}.ch-income small,#ch-period-note,#ch-extra{color:var(--muted)}
+.ch-income{padding:12px 0}.ch-income ul{padding:0;list-style:none;margin:6px 0}.ch-income li{display:flex;justify-content:space-between;gap:8px;padding:3px 0}.ch-income small,#ch-extra{color:var(--muted)}
 #ch-net{font-size:1.4rem}.ch-date-options{font-size:.87rem}.ch-date-options label{display:block;margin:10px 0}
 #credit-home summary{cursor:pointer;color:var(--green);padding:5px 0}
 .ch-savings{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
-#ch-deposit-edit{display:block;margin-top:8px}#ch-deposit-diff:not(:empty){display:block;margin-top:4px}
+#credit-home #ch-deposit-edit{display:inline-block;min-height:28px;margin-left:6px;padding:3px 4px;border:0;background:transparent;color:var(--green);font:inherit;font-size:.83rem;box-shadow:none;text-decoration:underline;text-underline-offset:3px}#ch-deposit-diff:not(:empty){display:block;margin-top:4px}
 .ch-savings strong{display:block;color:var(--green);font-size:1.35rem;font-variant-numeric:tabular-nums}.ch-savings span,.ch-savings small{font-size:.86rem}
 .ch-payments,.ch-debt{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
-#ch-period-note,#ch-extra{font-size:.88rem;margin:5px 0}
+#ch-extra{font-size:.88rem;margin:5px 0}
+.ch-transfers{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0}
+.ch-transfers th,.ch-transfers td{text-align:right;padding:7px 0 7px 6px;white-space:nowrap}
+.ch-transfers th:first-child{text-align:left;padding-left:0}.ch-transfers thead th{color:var(--muted);font-size:.84rem;font-weight:500}
+.ch-transfers tbody th{font-weight:500}.ch-transfers tfoot{border-top:1px solid var(--line);font-weight:700}
+@media(max-width:420px){.ch-transfers{font-size:.85rem}}
 .ch-payment{padding:9px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto auto;gap:3px 15px;align-items:start}
 .ch-payment small{display:block;color:#545e65}.ch-payment b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ch-payment details{grid-column:1/-1}.ch-payment form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0}.ch-payment input{font:inherit;padding:8px;width:8em}
@@ -978,8 +983,8 @@
       </div>
       <section class="ch-income"><h3>Зарплата за месяц на руки</h3><strong id="ch-net"></strong><ul id="ch-pays"></ul></section>
     </div>
-    <section class="ch-savings"><div><h3>Накопительный счёт</h3><span id="ch-deposit"></span><small id="ch-deposit-diff"></small><button type="button" id="ch-deposit-edit" disabled>Внести факт</button></div><div><small id="ch-savings-label"></small><strong id="ch-savings"></strong></div></section>
-    <section class="ch-payments"><h3 id="ch-due-title">Ближайшие платежи</h3><p id="ch-period-note"></p><div id="ch-dues"></div>
+    <section class="ch-savings"><div><h3>Накопительный счёт</h3><span id="ch-deposit"></span><button type="button" id="ch-deposit-edit" disabled>Внести факт</button><small id="ch-deposit-diff"></small></div><div><small id="ch-savings-label"></small><strong id="ch-savings"></strong></div></section>
+    <section class="ch-payments"><h3 id="ch-due-title">К переводу на счета</h3><div id="ch-dues"></div>
       <div id="ch-feedback" role="status"><span></span> <button id="ch-undo" type="button" hidden>Отменить</button></div>
       <button id="ch-open" type="button">Календарь всех операций</button>
     </section>
@@ -1553,6 +1558,7 @@ function buildRow(mo, p, list, item, kind){
   cbox.className='comment-box';
   cbox.placeholder = 'Комментарий… например: положить на счёт Сбер ****1234 до 12 числа';
   cbox.value=item.comment||'';
+  cbox.addEventListener('change', ()=>{if(isCredit(item))window.creditBudget?.refresh();});
   cbox.addEventListener('input', ()=>{
     item.comment=cbox.value;
     noteBtn.classList.toggle('has-note', !!cbox.value.trim());
@@ -2943,8 +2949,8 @@ if('serviceWorker' in navigator && !window.Android){
     <p>Остаток по плану включает ожидаемые поступления и только внесённые расходы. Для строк бюджета без точного дня используются даты начала соответствующей части зарплатного цикла.</p></details></div>
   </div>
 </dialog>
-<script src="credit-engine.js?v=13"></script>
-<script src="credit-sync.js?v=13"></script>
-<script src="credit-ui.js?v=13"></script>
+<script src="credit-engine.js?v=15"></script>
+<script src="credit-sync.js?v=15"></script>
+<script src="credit-ui.js?v=15"></script>
 </body>
 </html>

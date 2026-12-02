@@ -94,50 +94,47 @@
   byId('ch-date').onchange=e=>{if(e.target.value && e.target.validity.valid)showDay(e.target.value);};
   byId('ch-default').onclick=()=>showDay(null);
   byId('ch-group').onchange=()=>home(homeRun);
-  function paymentRows(events,notes,locked,grouped=false){
-    return events.map(e=>{
-      const note=eventComment(e,notes),status=e.actual===null?'По плану':e.actual===0?'Пропущено':e.actual<e.planned?'Внесено '+money(e.actual)+' · осталось '+money(e.planned-e.actual):'Оплачено '+money(e.actual);
-      const full=e.actual===null || e.actual<e.planned;
-      const edit=locked?'':(full?'<button type="button" class="ch-paid" data-action="full">Оплачено</button>':'')+
-        '<details><summary>Изменить платёж</summary><form><label>Внесено всего, ₽ <input name="actual" type="number" step=".01" min="0" required value="'+(e.actual??e.planned)+'"></label><button>Сохранить</button><button type="button" data-action="skip">Пропустить</button>'+(e.actual!==null?'<button type="button" data-action="reset">Снять отметку</button>':'')+'</form></details>';
-      const title=e.dueDate && e.label==='Кредит · '+shortDate(e.dueDate)?'Разовый кредит':e.label;
-      const bank=e.dueDate && (grouped || e.dueDate!==e.date)?'По графику '+shortDate(e.dueDate):'';
-      return '<div class="ch-payment" data-event="'+esc(e.id)+'"><div><strong>'+(grouped?'':shortDate(e.date)+' · ')+esc(title)+'</strong><small>'+esc([bank,note,status].filter(Boolean).join(' · '))+'</small></div><b>'+money(e.planned)+'</b>'+edit+'</div>';
-    }).join('');
+  function paymentRow(e,notes,locked){
+    const note=eventComment(e,notes),status=e.actual===null?'По плану':e.actual===0?'Пропущено':e.actual<e.planned?'Внесено '+money(e.actual)+' · осталось '+money(e.planned-e.actual):'Оплачено '+money(e.actual);
+    const full=e.actual===null || e.actual<e.planned;
+    const edit=locked?'':(full?'<button type="button" class="ch-paid" data-action="full">Оплачено</button>':'')+
+      '<details><summary>Изменить платёж</summary><form><label>Внесено всего, ₽ <input name="actual" type="number" step=".01" min="0" required value="'+(e.actual??e.planned)+'"></label><button>Сохранить</button><button type="button" data-action="skip">Пропустить</button>'+(e.actual!==null?'<button type="button" data-action="reset">Снять отметку</button>':'')+'</form></details>';
+    const title=e.dueDate && e.label==='Кредит · '+shortDate(e.dueDate)?'Разовый кредит':e.label;
+    const bank=e.dueDate?'По графику '+shortDate(e.dueDate):shortDate(e.date);
+    return '<div class="ch-payment" data-event="'+esc(e.id)+'"><div><strong>'+esc(title)+'</strong><small>'+esc([bank,note,status].filter(Boolean).join(' · '))+'</small></div><b>'+money(e.planned)+'</b>'+edit+'</div>';
   }
-  function showPayments(ledger,next,until,todayKey){
-    const current=homeMonth===currentMonth,from=current?todayKey:homeMonth+'-01';
-    const rows=[...ledger.events,...(current && next && until>lastDay(homeMonth)?next.events.filter(e=>e.date<=until):[])].filter(e=>e.loan);
-    const upcoming=rows.filter(e=>e.date>=from && e.date<=until);
-    const other=rows.filter(e=>!upcoming.includes(e));
-    const notes=loanComments(homeMonth),locked=!!document.querySelector('#months .month.readonly');
-    homeEvents=rows;
-    byId('ch-due-title').textContent=current?'Платежи до '+shortDate(until)+' включительно':'Платежи за '+monthName(homeMonth);
-    const total=upcoming.reduce((n,e)=>n+Math.max(0,e.planned-(e.actual??0)),0);
-    byId('ch-period-note').textContent=upcoming.length?'Осталось по графику '+money(total):'На этот период платежей по кредитам нет.';
-    let first=current?upcoming:upcoming.filter(e=>e.date===upcoming[0]?.date);
-    if(current && !upcoming.length){
-      const nextDue=other.find(e=>e.date>until && e.actual===null);
-      if(nextDue){
-        byId('ch-due-title').textContent='Ближайшие платежи · '+shortDate(nextDue.date);
-        byId('ch-period-note').textContent='До зарплаты платежей по кредитам нет.';
-        first=other.filter(e=>e.date===nextDue.date);
+  function showPayments(ledger,next){
+    const notes=loanComments(homeMonth),nextNotes=next?loanComments(next.m):notes;
+    const earlyNext=next?.events.filter(e=>e.dueDate && e.dueDate<next.m+'-05')??[];
+    homeEvents=[...ledger.events.filter(e=>e.loan),...earlyNext];
+    const noteFor=e=>e.date.slice(0,7)===homeMonth?notes:nextNotes;
+    const list=byId('ch-dues'),locked=!!document.querySelector('#months .month.readonly');
+    const opened=new Set(list.dataset.month===homeMonth?[...list.querySelectorAll('details[data-period][open]')].map(el=>el.dataset.period):[]);
+    const details=(key,label,events)=>events.length?'<details class="ch-more" data-period="'+key+'"'+(opened.has(key)?' open':'')+'><summary>'+label+' ('+events.length+')</summary>'+
+      events.map(e=>paymentRow(e,noteFor(e),locked)).join('')+'</details>':'';
+    const fifth=homeMonth+'-05',twentieth=homeMonth+'-20';
+    const periods=[homeEvents.filter(e=>e.dueDate>=fifth && e.dueDate<twentieth),homeEvents.filter(e=>e.dueDate>=twentieth)];
+    const headings=['Гашен','Кредиты','Без пометки'];
+    const education=new Set(plan.loans.filter(l=>l.edu).map(l=>l.id));
+    const totals=periods.map(events=>{
+      const sums=[0,0,0];
+      for(const e of events){
+        const note=eventComment(e,noteFor(e));
+        const account=education.has(e.loan)?1:/гашен/i.test(note)?0:/кредиты/i.test(note)?1:2;
+        sums[account]+=Math.max(0,Math.round(e.planned*100)-Math.round((e.actual??0)*100));
       }
+      return sums;
+    });
+    let rows='';
+    function tableRow(label,values){
+      return '<tr><th scope="row">'+label+'</th>'+values.map(v=>'<td>'+money(v/100)+'</td>').join('')+'</tr>';
     }
-    const early=rows.filter(e=>e.dueDate && e.date===homeMonth+'-05');
-    const beforeFifth=upcoming.some(e=>e.date<homeMonth+'-05' && e.actual===null);
-    const grouped=early.length>0 && (!current || (todayKey<homeMonth+'-20' && !beforeFifth));
-    if(grouped){
-      first=early;
-      const planned=early.reduce((n,e)=>n+e.planned,0);
-      const left=early.reduce((n,e)=>n+Math.max(0,e.planned-(e.actual??0)),0);
-      byId('ch-due-title').textContent='С зарплаты '+shortDate(homeMonth+'-05');
-      byId('ch-period-note').textContent='По графику с 5 по '+shortDate(homeMonth+'-19')+' · '+money(planned)+(left!==planned?' · осталось '+money(left):'');
-    }
-    const rest=rows.filter(e=>!first.includes(e));
-    const list=byId('ch-dues'),open=list.querySelector('.ch-more')?.open && list.dataset.month===homeMonth;
+    headings.forEach((name,i)=>{if(i<2 || totals.some(sum=>sum[i]))rows+=tableRow(name,totals.map(sum=>sum[i]));});
+    const rest=ledger.events.filter(e=>e.loan && (!e.dueDate || e.dueDate<fifth));
     list.dataset.month=homeMonth;
-    list.innerHTML=paymentRows(first,notes,locked,grouped)+(rest.length?'<details class="ch-more"'+(open?' open':'')+'><summary>Другие платежи месяца ('+rest.length+')</summary>'+paymentRows(rest,notes,locked)+'</details>':'');
+    list.innerHTML='<table class="ch-transfers" aria-labelledby="ch-due-title"><thead><tr><th scope="col">Счёт</th><th scope="col">'+shortDate(fifth)+'</th><th scope="col">'+shortDate(twentieth)+'</th></tr></thead><tbody>'+rows+'</tbody><tfoot>'+
+      tableRow('Всего',totals.map(sum=>sum.reduce((a,b)=>a+b,0)))+'</tfoot></table>'+
+      details('05','Платежи с зарплаты '+shortDate(fifth),periods[0])+details('20','Платежи с зарплаты '+shortDate(twentieth),periods[1])+details('other','Остальные платежи месяца',rest);
     if(lastPayment && (lastPayment.month!==homeMonth || (plan.facts[lastPayment.id]??null)!==lastPayment.value))lastPayment=null;
     byId('ch-feedback').querySelector('span').textContent=lastPayment?.message??'';
     byId('ch-undo').hidden=!lastPayment;
@@ -170,7 +167,7 @@
     const pays=ledger.events.filter(isSalary);
     byId('ch-net').textContent=money(pays.reduce((s,e)=>s+e.amount,0));
     byId('ch-pays').innerHTML=pays.map(e=>'<li><span>'+shortDate(e.date)+(e.actual===null?' · план':' · факт')+'</span><b>'+money(e.amount)+'</b></li>').join('');
-    showPayments(ledger,next,until,todayKey);
+    showPayments(ledger,next);
     const end=CreditPlan.balanceAt(run,last,byId('ch-group').value);
     byId('ch-balance').innerHTML=[['На начало',end.start],['На конец',end.debt],['Уменьшение',end.principal]].map(([k,v])=>'<div><small>'+k+'</small><b>'+money(v)+'</b></div>').join('');
     byId('ch-extra').textContent='Досрочно за месяц '+money(ledger.events.filter(e=>e.id.startsWith('extra:')).reduce((n,e)=>n+e.amount,0));
