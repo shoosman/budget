@@ -108,14 +108,6 @@
     display:flex;align-items:center;gap:8px;padding:10px 14px;
     background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap;
   }
-  .month.collapsed .month-head{border-bottom:none}
-  .chev{
-    border:none;background:transparent;cursor:pointer;color:var(--muted);
-    width:30px;height:30px;border-radius:8px;font-size:.85rem;flex:0 0 auto;
-    display:flex;align-items:center;justify-content:center;transition:transform .15s;
-  }
-  .chev:hover{background:#EDF1ED;color:var(--ink)}
-  .month.collapsed .chev{transform:rotate(-90deg)}
   .month-title{
     border:none;background:transparent;font:inherit;font-size:1.05rem;font-weight:700;
     padding:4px 6px;border-radius:7px;min-width:60px;flex:0 1 220px;color:inherit;
@@ -130,19 +122,12 @@
   .month-stats .ms.topay.zero b{color:var(--green)}
   .month-stats .ms.credit b{color:var(--red)}
   .month-stats .ms.credit.zero b{color:var(--green)}
-  .month-del{
-    border:none;background:transparent;cursor:pointer;color:#B6C0B8;
-    width:30px;height:30px;border-radius:8px;font-size:.9rem;flex:0 0 auto;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .month-del:hover{color:var(--red);background:var(--red-soft)}
   .month-tags{
     flex-basis:100%;order:20;text-align:right;font-size:.72rem;color:#93A098;
     padding:2px 4px 0 44px;white-space:pre-wrap;
   }
 
   .month-body{padding:14px}
-  .month.collapsed .month-body{display:none}
 
   /* ---------- periods ---------- */
   .wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -274,7 +259,6 @@
 
     .month-head{padding:8px 10px;gap:6px}
     .month-title{font-size:.98rem;flex:1 1 auto;min-width:0}
-    .month-del{margin-left:auto}
     .month-stats{order:10;flex-basis:100%;margin-left:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 10px}
     .month-stats .ms b{font-size:.85rem}
     .month-stats .ms small{font-size:.58rem}
@@ -407,8 +391,7 @@
   .ab-actions{display:flex;gap:6px}
   .ab-actions button{border:1px solid #CBD3E1;background:#fff;color:#2E3B52;font:inherit;font-size:.82rem;padding:7px 12px;border-radius:9px;cursor:pointer}
   .ab-actions button.primary{background:#2E3B52;border-color:#2E3B52;color:#fff}
-  .month.readonly .grip,.month.readonly .add-btn,.month.readonly .icon-btn,.month.readonly .month-del,
-  .month.readonly .chev{display:none !important}
+  .month.readonly .grip,.month.readonly .add-btn,.month.readonly .icon-btn{display:none !important}
   .month.readonly .row-main,.month.readonly .row-meta,.month.readonly .month-title{pointer-events:none}
   .month.readonly{border-color:#D5DCE8}
   /* голос */
@@ -503,10 +486,8 @@
     /* месяцы без лишних рамок */
     .months{gap:10px}
     .month{border-radius:0;border-left:none;border-right:none}
-    .month-head{padding:10px 12px;gap:4px 8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-    .chev{width:24px;height:24px;font-size:.75rem}
+    .month-head{padding:10px 12px;gap:4px 8px}
     .month-title{font-size:1.05rem;flex:1 1 auto;min-width:0;padding:2px 4px}
-    .month-title[readonly]{pointer-events:none}
     .month-stats{display:none !important}
     .month-mini{
       display:flex;flex-basis:100%;order:15;gap:4px 14px;flex-wrap:wrap;align-items:baseline;
@@ -634,10 +615,7 @@
   .month{background:var(--card);border:none;border-radius:var(--radius);overflow:hidden}
   .month.readonly{box-shadow:inset 0 0 0 1.5px #D5DCE8}
   .month-head{background:transparent;border-bottom:none;padding:16px 18px 12px;gap:6px 10px}
-  .month.collapsed .month-head{padding-bottom:14px}
   .month-title{font-size:1.25rem;font-weight:700;letter-spacing:-.01em;flex:1 1 auto;min-width:0;padding:0}
-  .chev{color:#B4BAC3;width:22px;height:22px;font-size:.7rem}
-  .month-del{color:#C9CED6;width:28px;height:28px;order:3}
   .month-right{order:2;text-align:right;white-space:nowrap;line-height:1.15}
   .month-right small{display:block;font-size:.68rem;color:var(--muted)}
   .month-right b{font-size:1.05rem;font-weight:600;color:var(--red)}
@@ -720,7 +698,6 @@
     .months{gap:10px}
     .month{margin:0 10px;border-radius:18px}
     .month-head{padding:14px 14px 10px}
-    .chev{display:none}
     .month-title{font-size:1.15rem}
     .month-body{padding:0 4px 6px}
     .period-head{padding:12px 10px 0}
@@ -994,7 +971,7 @@
 
 
 <div class="footbar">
-  <p class="hint">Клик по стрелке слева от названия месяца сворачивает его — итоги останутся видны в шапке месяца. Строки можно перетаскивать за «⋮» — внутри списка и между половинами месяца. Через ✎ у строки: комментарий, пометка ★ «постоянный» и частичная оплата. «↶ отменить» (или Ctrl+Z) возвращает последнее действие — удаление, перетаскивание, правку. Изменения сохраняются автоматически; «☁ Синхронизация» связывает телефон и компьютер через ваш GitHub.</p>
+  <p class="hint">Строки можно перетаскивать за «⋮» — внутри списка и между половинами месяца. Через ✎ у строки: комментарий, пометка ★ «постоянный» и частичная оплата. «↶ отменить» (или Ctrl+Z) возвращает последнее действие — удаление, перетаскивание, правку. Изменения сохраняются автоматически; «☁ Синхронизация» связывает телефон и компьютер через ваш GitHub.</p>
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <span class="cloud-status" id="cloud-status"></span>
     <span class="save-note" id="save-note"></span>
@@ -1103,7 +1080,7 @@ function migrate(parsed){
   if(!parsed) return null;
   if(parsed.months && Array.isArray(parsed.months)) return parsed;
   if(parsed.periods && Array.isArray(parsed.periods)){
-    return { months:[{ id:nid('m'), title:'Август', collapsed:false, periods:parsed.periods }] };
+    return { months:[{ id:nid('m'), title:'Август', periods:parsed.periods }] };
   }
   return null;
 }
@@ -1150,10 +1127,9 @@ document.addEventListener('keydown', (e)=>{
 });
 
 let saveTimer = null;
-/* silent=true — не считать за действие (сворачивание месяца) */
-function scheduleSave(silent){
+function scheduleSave(){
   commitMonthEdit();
-  if(!silent) pushUndo();
+  pushUndo();
   state.updatedAt = Date.now();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 500);
@@ -1251,7 +1227,7 @@ function newBudgetMonth(key){
     {title:'Вторая половина',sub:'с 20 числа',incomes:[],expenses:[]}
   ];
   const recurring=items=>items.filter(i=>i.recurring && !i.planEvent).map(cloneItem);
-  const mo={id:nid('m'),budgetMonth:key,title:MONTH_NAMES[idx]+' '+key.slice(0,4),collapsed:false,
+  const mo={id:nid('m'),budgetMonth:key,title:MONTH_NAMES[idx]+' '+key.slice(0,4),
     periods:pattern.map(p=>({id:nid('p'),title:p.title,sub:p.sub,incomes:recurring(p.incomes),expenses:recurring(p.expenses)}))};
   window.creditBudget?.prepare(mo,key);
   return mo;
@@ -1719,20 +1695,11 @@ function buildPeriod(mo, p){
 const IS_TOUCH = window.matchMedia('(hover: none)').matches;
 function buildMonth(mo, readonly){
   const box = document.createElement('section');
-  box.className='month'+(readonly ? ' readonly' : (mo.collapsed?' collapsed':''));
+  box.className=readonly ? 'month readonly' : 'month';
   box.dataset.id = mo.id;
 
   const head = document.createElement('div');
   head.className='month-head';
-
-  const chev = document.createElement('button');
-  chev.className='chev'; chev.textContent='▼';
-  chev.title='Свернуть / развернуть';
-  chev.addEventListener('click', ()=>{
-    mo.collapsed = !box.classList.contains('collapsed');
-    box.classList.toggle('collapsed', mo.collapsed);
-    scheduleSave(true);
-  });
 
   const title = document.createElement('input');
   title.className='month-title'; title.value=mo.title; title.placeholder='Месяц';
@@ -1748,18 +1715,6 @@ function buildMonth(mo, readonly){
    +'<div class="ms"><small>Остаток по плану</small><b class="num" id="ms-plan-'+mo.id+'"></b></div>'
    +'<div class="ms credit"><small>Кредиты опл. / всего</small><b class="num" id="ms-credit-'+mo.id+'"></b></div>';
 
-  const del = document.createElement('button');
-  del.className='month-del'; del.textContent='✕'; del.title='Удалить месяц';
-  del.addEventListener('click', ()=>{
-    if(state.months.length<=1){ alert('Нельзя удалить единственный месяц.'); return; }
-    if(confirm('Удалить месяц «'+mo.title+'» со всеми данными?')){
-      if(confirm('Вы уверены? Отменить удаление будет нельзя — все статьи, галочки и комментарии месяца «'+mo.title+'» пропадут.')){
-        const idx = state.months.indexOf(mo);
-        if(idx>-1){ state.months.splice(idx,1); renderAll(); saveNow(); }
-      }
-    }
-  });
-
   const tagsLine = document.createElement('div');
   tagsLine.className='month-tags num'; tagsLine.id='ms-tags-'+mo.id;
   tagsLine.title='Кредиты с пометкой «гашен» / «кредиты» в комментарии';
@@ -1774,18 +1729,13 @@ function buildMonth(mo, readonly){
   });
   const right = document.createElement('div');
   right.className='month-right'; right.id='ms-right-'+mo.id;
-  head.append(chev, title, right, stats, del, mini, tagsLine);
+  head.append(title, right, stats, mini, tagsLine);
 
-  /* на телефоне: тап по шапке сворачивает, долгое нажатие на название — переименовать */
+  /* на телефоне: долгое нажатие на название — переименовать */
   if(IS_TOUCH){
     title.readOnly = true;
-    head.addEventListener('click', (e)=>{
-      if(e.target === del || e.target === chev || !title.readOnly) return;
-      chev.click();
-    });
     let lp = null;
-    head.addEventListener('pointerdown', (e)=>{
-      if(e.target === del) return;
+    title.addEventListener('pointerdown', ()=>{
       lp = setTimeout(()=>{
         lp = null; title.readOnly = false; title.focus(); title.select();
       }, 550);
@@ -1836,7 +1786,7 @@ function renderAll(){
     bar.style.display = 'none';
     const visible = selected?[selected]:[];
     document.getElementById('empty-state').style.display = visible.length ? 'none' : '';
-    visible.forEach(mo=>{const el=buildMonth(mo);el.classList.remove('collapsed');holder.append(el);});
+    visible.forEach(mo=>holder.append(buildMonth(mo)));
   }
   recalc();
   window.creditBudget?.refresh();
@@ -2119,7 +2069,7 @@ function applyVoice(text){
         if(!a.amount || a.amount >= it.amount - (it.paid||0)){ it.done = true; it.paid = 0; lines.push('✓ Отмечено: '+it.name+' — '+fmtShort(it.amount)+' ₽ ('+mo.title+')'); }
         else { it.paid = (it.paid||0) + a.amount; lines.push('◑ Частично: '+it.name+' — '+fmtShort(it.paid)+' из '+fmtShort(it.amount)+' ₽'); }
         if(a.comment) it.comment = (it.comment ? it.comment+'; ' : '') + a.comment;
-        flashIds.push(it.id); mo.collapsed = false; changed = true;
+        flashIds.push(it.id); changed = true;
         continue;
       }
       if(cands.length > 1){ lines.push('Нашёл несколько: '+cands.slice(0,4).map(i=>i.name).join(', ')+' — уточните'); continue; }
@@ -2135,7 +2085,7 @@ function applyVoice(text){
     const per = vpPeriod(mo, a.half);
     const item = {id:nid(), name: a.name || (a.kind==='income' ? 'доход' : 'прочее'), amount: a.amount, done: !!a.done, paid:0, recurring:false, comment: a.comment||''};
     (a.kind==='income' ? per.incomes : per.expenses).push(item);
-    flashIds.push(item.id); mo.collapsed = false; changed = true;
+    flashIds.push(item.id); changed = true;
     lines.push((a.kind==='income' ? '＋ Доход: ' : '− Расход: ')+item.name+' — '+fmtShort(item.amount)+' ₽'
       +' · '+mo.title+', '+per.title.toLowerCase()+(item.done ? (a.kind==='income'?' · получено':' · оплачено') : ' · в планах'));
   }
