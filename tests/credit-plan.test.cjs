@@ -64,3 +64,36 @@ test('срез на дату до и после платежа, остаток �
     assert.equal(c.debt+c.futureInterest,c.future);
   }
 });
+test('свободный остаток уходит в накопления после всех платежей и меняется вслед за фактом',()=>{
+  const {balanceAt}=require('../credit-engine.js');
+  const p=fixture();
+  p.config.extra=100;
+  const before=JSON.stringify(p);
+  const result=simulate(validate(p),'release',()=>0),[jan,feb]=result.months;
+  assert.equal(jan.events.at(-2).id,'extra:a:2031-01-31');
+  assert.equal(jan.deposit,1860);
+  assert.equal(jan.events.at(-1).savings,1860);
+  assert.equal(balanceAt(result,'2031-01-30').savings,0);
+  assert.equal(balanceAt(result,'2031-01-31').cash,0);
+  assert.equal(balanceAt(result,'2031-02-01').savings,1860);
+  assert.equal(feb.startCash,0);
+  assert.equal(feb.savings,jan.deposit+feb.deposit);
+  assert.equal(JSON.stringify(p),before);
+  p.facts={'extra:a:2031-01-31':40};
+  assert.equal(run(p)[0].deposit,1920);
+  p.facts={'extra:a:2031-01-31':0};
+  assert.equal(run(p)[0].deposit,1960);
+});
+test('дефицит переходит на следующий месяц без списания со счёта накоплений',()=>{
+  const p=fixture();
+  p.flows=[{name:'Покупка',date:'2031-02-28',amount:-6000,repeat:false}];
+  p.config.bonusDate='2031-03-16';
+  const [jan,feb,mar]=run(p);
+  assert.equal(jan.savings,1960);
+  assert.equal(feb.deposit,0);
+  assert.equal(feb.savings,jan.savings);
+  assert.ok(feb.cash<0);
+  assert.equal(mar.startCash,feb.cash);
+  assert.equal(feb.events.some(e=>e.savings!==undefined),false);
+  assert.ok(mar.deposit>0);
+});

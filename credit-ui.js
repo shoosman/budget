@@ -16,7 +16,7 @@
       const events=ledger.events.filter(e=>e.date<=until);
       const groups=new Map();
       for(const e of events){
-        const label=e.sign>0?'Поступления':e.id.startsWith('due:')?'Обязательные платежи по кредитам':e.id.startsWith('extra:')?'Досрочные платежи':'Прочие расходы';
+        const label=e.savings!==undefined?'Перевод на накопительный счёт':e.sign>0?'Поступления':e.id.startsWith('due:')?'Обязательные платежи по кредитам':e.id.startsWith('extra:')?'Досрочные платежи':'Прочие расходы';
         if(!groups.has(label))groups.set(label,[]);
         groups.get(label).push(e);
       }
@@ -31,7 +31,7 @@
     }
     const previous=run.months[index-1];
     let html=monthLines(run.months[index],date);
-    if(previous){
+    if(previous && run.months[index].startCash<0){
       const last=new Date(Date.UTC(+previous.m.slice(0,4),+previous.m.slice(5),0)).toISOString().slice(0,10);
       html+='<details><summary>Откуда остаток на начало месяца · '+monthName(previous.m)+'</summary>'+monthLines(previous,last)+'</details>';
     }
@@ -45,6 +45,10 @@
   function homeBalance(){
     const snapshot=CreditPlan.balanceAt(homeRun,homeDate,'all');
     byId('ch-cash').textContent=money(snapshot.cash);
+    byId('ch-savings-label').textContent='Накоплено по плану на '+shortDate(homeDate);
+    byId('ch-savings').textContent=money(snapshot.savings);
+    const selectedMonth=homeRun.months.find(m=>m.m===homeMonth);
+    byId('ch-deposit').textContent='Пополнение '+shortDate(lastDay(homeMonth))+' · '+money(selectedMonth.deposit);
     byId('ch-cash').classList.toggle('negative',snapshot.cash<0);
     byId('ch-cash-detail').innerHTML=cashBreakdown(homeRun,homeDate);
     const ledger=homeRun.months.find(m=>m.m===homeDate.slice(0,7));
@@ -310,7 +314,8 @@
     const cards=[
       ['Осталось выплатить по плану',snapshot.future,'Основной долг и будущие выплаты процентов'],
       ['Из них проценты',snapshot.futureInterest,'До закрытия выбранных кредитов'],
-      ['Деньги на конец дня',snapshot.cash,'По всем доходам и расходам плана'],
+      ['На расходы на конец дня',snapshot.cash,'После операций кредитного плана'],
+      ['Накопительный счёт',snapshot.savings,'По плану на '+fmtDate],
       ['Уплачено процентов с начала месяца',snapshot.interest,'По выбранным кредитам с учётом плана и факта']
     ];
     get('cp-totals').innerHTML=cards.map(([label,value,note])=>'<div><small>'+label+'</small><b>'+money(value)+'</b><small>'+note+'</small></div>').join('');
@@ -360,6 +365,7 @@
     get('cp-scope').value=scope;
     const notes=loanComments(ledger.m);
     get('cp-list').innerHTML=visible.map((e,i)=>{
+      if(e.savings!==undefined)return '<article data-index="'+i+'"><time>'+shortDate(e.date)+'</time><div><strong>На накопительный счёт</strong><small>Свободный остаток после всех платежей</small></div><div class="cp-amt"><b>'+money(e.amount)+'</b><small>Накоплено по плану '+money(e.savings)+'</small></div></article>';
       const state=e.actual===null?'План':e.actual===0?'Пропущено':e.actual<e.planned?'Частично':'Факт';
       const detail=e.loan?'Проценты '+money(e.interest)+' · тело '+money(e.principal)+' · долг '+money(e.balance)+(e.arrears?' · недоплата '+money(e.arrears):'')+(e.unapplied?' · сверх долга '+money(e.unapplied):''):e.base!==undefined?'База на руки '+money(e.base):'';
       return '<article data-index="'+i+'"><time>'+e.date.slice(-2)+'.'+e.date.slice(5,7)+'</time><div><strong>'+esc([e.label,eventComment(e,notes)].filter(Boolean).join(' · '))+'</strong><small>'+detail+'</small></div><div class="cp-amt"><b>'+(e.sign>0?'+':'−')+money(e.amount)+'</b><small>'+state+(e.actual!==null?' · план '+money(e.planned):'')+' · деньги '+money(e.cash)+'</small><small class="cp-after"></small></div><details><summary>Ввести факт</summary><form data-i="'+i+'"><label>Факт, ₽ <input name="actual" aria-label="Сумма по факту" type="number" step=".01" min="0" required value="'+(e.actual??e.planned)+'"></label><button>Сохранить</button><button type="button" data-do="full">По плану</button><button type="button" data-do="skip">Пропущено</button><button type="button" data-do="reset">Снять факт</button></form></details></article>';

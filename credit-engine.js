@@ -41,7 +41,7 @@ const CreditPlan = (() => {
     const changes=Object.keys(c.salaries??{}).sort();
     const loans=p.loans.map(l=>({...l, balance:l.opening, interest:0, arrears:0, index:0, last:l.asOf, closed:null,
       regular:l.rows.find(r=>r[0]>=c.start+'-01')?.[1] || l.rows[0][1]}));
-    let cash=c.cash, totalInterest=0, grossY=0, baseY=0;
+    let cash=c.cash, savings=0, totalInterest=0, grossY=0, baseY=0;
     const end=[c.bonusDate,...loans.map(l=>l.rows.at(-1)[0])].sort().at(-1).slice(0,7);
     function accrue(l,d) {
       if(d<=l.last || !l.balance)return;
@@ -54,7 +54,7 @@ const CreditPlan = (() => {
     for(let m=c.first;months.length<1200;m=next(m)){
       if(m>end && loans.every(l=>l.closed))break;
       if(m.endsWith('-01')){grossY=0;baseY=0;}
-      const last=endOf(m), events=[], queue=[], startCash=cash;
+      const last=endOf(m), events=[], queue=[], startCash=cash, startSavings=savings;
       let actualSalary=0,baseConfirmed=0,unconfirmed=0,bonusReceived=0,paidInterest=0;
       const released=round(loans.filter(l=>!l.edu && l.closed && l.closed.slice(0,7)<m).reduce((s,l)=>s+l.regular,0));
       function entry(id,date,label,planned,sign,detail={}) {
@@ -129,8 +129,15 @@ const CreditPlan = (() => {
           plannedPool=round(Math.max(0,plannedPool-Math.max(desired,e.amount)));
         }
       }
+      const deposit=Math.max(0,cash);
+      if(deposit>0){
+        savings=round(savings+deposit);
+        cash=0;
+        events.push({id:'savings:'+last,date:last,label:'На накопительный счёт',planned:deposit,actual:null,
+          amount:deposit,sign:-1,cash,savings});
+      }
       totalInterest=round(totalInterest+paidInterest);
-      months.push({m,events,cash,startCash,gain,released,budget,interest:round(paidInterest),balances:loans.map(l=>({id:l.id,balance:l.balance,arrears:l.arrears})),ordinary:round(eligible.reduce((s,l)=>s+l.balance,0))});
+      months.push({m,events,cash,startCash,savings,startSavings,deposit,gain,released,budget,interest:round(paidInterest),balances:loans.map(l=>({id:l.id,balance:l.balance,arrears:l.arrears})),ordinary:round(eligible.reduce((s,l)=>s+l.balance,0))});
     }
     return {months,totalInterest,loans};
   }
@@ -139,12 +146,15 @@ const CreditPlan = (() => {
     const loans=new Set(selected.map(l=>l.id));
     const month=date.slice(0,7);
     const ledger=result.months.find(m=>m.m===month);
-    let debt=selected.reduce((sum,l)=>sum+l.opening,0), cash=ledger.startCash;
+    let debt=selected.reduce((sum,l)=>sum+l.opening,0), cash=ledger.startCash, savings=ledger.startSavings;
     let principal=0, interest=0, futurePrincipal=0, futureInterest=0, nextPayment=null;
     const after=new Map();
     for(const period of result.months){
       for(const event of period.events){
-        if(period===ledger && event.date<=date)cash=event.cash;
+        if(period===ledger && event.date<=date){
+          cash=event.cash;
+          if(event.savings!==undefined)savings=event.savings;
+        }
         if(!loans.has(event.loan))continue;
         if(event.date<=date){
           debt-=event.principal;
@@ -159,7 +169,7 @@ const CreditPlan = (() => {
     for(const event of ledger.events)if(loans.has(event.loan)){
       running=round(running-event.principal);after.set(event.id,running);
     }
-    return {debt:round(debt),start:round(debt+principal),cash,principal:round(principal),interest:round(interest),
+    return {debt:round(debt),start:round(debt+principal),cash,savings,principal:round(principal),interest:round(interest),
       future:round(futurePrincipal+futureInterest),futureInterest:round(futureInterest),nextPayment,after,loans};
   }
   return {simulate,validate,balanceAt};
